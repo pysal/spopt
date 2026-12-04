@@ -897,7 +897,8 @@ class KNearestPMedian(PMedian):
                     pulp.lpSum(
                         self.weights[i] * cli_assgn_vars.get((i, j), 0) for i in r_cli
                     )
-                    <= fac_vars[j] * self.capacities[j]
+                    <= fac_vars[j] * self.capacities[j],
+                    f"capacity_{j}",
                 )
 
         # Create assignment constraints.
@@ -905,7 +906,8 @@ class KNearestPMedian(PMedian):
             self.problem += (
                 pulp.lpSum(cli_assgn_vars.get((i, j), 0) for j in set(col_indices))
                 + placeholder_vars[i]
-                == 1
+                == 1,
+                f"assign_{i}",
             )
         # Create the facility constraint
         FacilityModelBuilder.add_facility_constraint(self, self.p_facilities)

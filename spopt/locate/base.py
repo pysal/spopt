@@ -397,7 +397,8 @@ class FacilityModelBuilder:
             ni = getattr(obj, "aij")
             for i in range_client:
                 model += (
-                    pulp.lpSum([ni[i, j] * fac_vars[j] for j in range_facility]) >= 1
+                    pulp.lpSum([ni[i, j] * fac_vars[j] for j in range_facility]) >= 1,
+                    f"cover_{i}",
                 )
         else:
             raise AttributeError(
@@ -442,14 +443,16 @@ class FacilityModelBuilder:
                         pulp.lpSum(
                             [int(ni[i, j]) * fac_vars[j] for j in range_facility]
                         )
-                        >= 1 + 1 * cli_vars[i]
+                        >= 1 + 1 * cli_vars[i],
+                        f"backup_cover_{i}",
                     )
                 else:
                     model += (
                         pulp.lpSum(
                             [int(ni[i, j]) * fac_vars[j] for j in range_facility]
                         )
-                        >= 1 + 0 * cli_vars[i]
+                        >= 1 + 0 * cli_vars[i],
+                        f"backup_cover_{i}",
                     )
         else:
             raise AttributeError(
@@ -481,7 +484,7 @@ class FacilityModelBuilder:
         if hasattr(obj, "fac_vars"):
             fac_vars = getattr(obj, "fac_vars")
             model = getattr(obj, "problem")
-            model += pulp.lpSum(fac_vars) == p_facilities
+            model += pulp.lpSum(fac_vars) == p_facilities, "p_facilities"
         else:
             raise AttributeError(
                 "Before setting facility constraint facility variables must be set."
@@ -569,7 +572,8 @@ class FacilityModelBuilder:
             for j in predefined_fac:
                 model += (
                     pulp.lpSum(demand[i] * cli_vars[i, j] for i in range(len(cli_vars)))
-                    == fac_vars[j] * facility_capacity[j]
+                    == fac_vars[j] * facility_capacity[j],
+                    f"fill_predefined_{j}",
                 )
 
     @staticmethod
@@ -619,7 +623,8 @@ class FacilityModelBuilder:
             for j in range_facility:
                 model += (
                     pulp.lpSum([dq_ni[i] * cli_assn_vars[i, j] for i in range_client])
-                    <= cl_ni[j] * fac_vars[j]
+                    <= cl_ni[j] * fac_vars[j],
+                    f"capacity_{j}",
                 )
         else:
             raise AttributeError(
@@ -662,7 +667,8 @@ class FacilityModelBuilder:
                     pulp.lpSum(
                         [int(aij[i, j]) * cli_assn_vars[i, j] for j in range_facility]
                     )
-                    == 1
+                    == 1,
+                    f"satisfy_{i}",
                 )
         else:
             raise AttributeError(
@@ -706,7 +712,8 @@ class FacilityModelBuilder:
             for i in range_client:
                 model += (
                     pulp.lpSum([ni[i][j] * fac_vars[j] for j in range_facility])
-                    >= dem_vars[i]
+                    >= dem_vars[i],
+                    f"cover_{i}",
                 )
         else:
             raise AttributeError(
@@ -746,7 +753,10 @@ class FacilityModelBuilder:
             model = getattr(obj, "problem")
 
             for i in range_client:
-                model += pulp.lpSum([cli_assgn_vars[i, j] for j in range_facility]) == 1
+                model += (
+                    pulp.lpSum([cli_assgn_vars[i, j] for j in range_facility]) == 1,
+                    f"assign_{i}",
+                )
         else:
             raise AttributeError(
                 "Before setting assignment constraints "
@@ -790,7 +800,7 @@ class FacilityModelBuilder:
                 for j in range_facility:
                     if from_dict and (i, j) not in cli_assgn_vars:
                         continue
-                    model += fac_vars[j] - cli_assgn_vars[i, j] >= 0
+                    model += fac_vars[j] - cli_assgn_vars[i, j] >= 0, f"open_{i}_{j}"
         else:
             raise AttributeError(
                 "Before setting opening constraints "
@@ -846,7 +856,8 @@ class FacilityModelBuilder:
                             for j in range_facility
                         ]
                     )
-                    <= weight_var
+                    <= weight_var,
+                    f"max_cost_{i}",
                 )
         else:
             raise AttributeError(
@@ -901,7 +912,8 @@ class FacilityModelBuilder:
                                     )
                                 ]
                             )
-                            >= obj.disperse_var
+                            >= obj.disperse_var,
+                            f"separate_{i}_{j}",
                         )
         else:
             raise AttributeError(
