@@ -131,6 +131,58 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
             "objective function",
         )
 
+    def set_weights(self, weights: np.ndarray) -> "PMedian":
+        """
+        Replace the weight (demand) of each client in a built model.
+
+        This changes the objective, and the demand in any capacity
+        constraints, without building the model again. So, it is a quick way
+        to solve the same model for many scenarios of demand.
+
+        Parameters
+        ----------
+
+        weights : numpy.ndarray
+            A 1D array with the new weight of each client.
+
+        Returns
+        -------
+
+        spopt.locate.p_median.PMedian
+
+        """
+        cli_vars = self.cli_assgn_vars
+        if isinstance(cli_vars, dict):
+            raise NotImplementedError(
+                "set_weights() is not available for KNearestPMedian, which "
+                "rebuilds its model from its weights every time it is solved."
+            )
+        weights = np.asarray(weights, dtype=float).reshape(-1)
+        n_cli, n_fac = self._cost_matrix.shape
+        if len(weights) != n_cli:
+            raise ValueError(
+                f"Expected a weight for each of the {n_cli} clients, "
+                f"not {len(weights)}."
+            )
+
+        self.aij = weights.reshape(n_cli, 1) * self._cost_matrix
+        self.ai_sum = weights.sum()
+        self.problem.setObjective(
+            pulp.lpSum(
+                self.aij[i, j] * cli_vars[i, j]
+                for i in range(n_cli)
+                for j in range(n_fac)
+            )
+        )
+        for j in range(n_fac):
+            for name in (f"capacity_{j}", f"fill_predefined_{j}"):
+                constraint = self.problem.constraints.get(name)
+                if constraint is None:
+                    continue
+                for i in range(n_cli):
+                    constraint.expr[cli_vars[i, j]] = weights[i]
+        return self
+
     @classmethod
     def from_cost_matrix(
         cls,
@@ -257,6 +309,8 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         aij = weights * cost_matrix
 
         p_median = PMedian(name, model, aij, weights_sum)
+        # set_weights() needs the costs without the weights
+        p_median._cost_matrix = cost_matrix
 
         FacilityModelBuilder.add_facility_integer_variable(p_median, r_fac, "y[{i}]")
         FacilityModelBuilder.add_client_assign_variable(
