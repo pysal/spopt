@@ -842,7 +842,9 @@ class KNearestPMedian(PMedian):
                     f"{self.p_facilities} sites with the highest capacity, "
                     f"is smaller than the total demand ({self.ai_sum})."
                 )
-            for j in col_indices:
+            # one constraint for each site (col_indices repeats a site once
+            # for every client that has it among its k nearest)
+            for j in np.unique(col_indices):
                 self.problem += (
                     pulp.lpSum(
                         self.weights[i] * cli_assgn_vars.get((i, j), 0) for i in r_cli
