@@ -1,5 +1,6 @@
 # ruff: noqa: B009, B010
 
+import warnings
 from abc import abstractmethod
 from typing import TypeVar
 
@@ -468,11 +469,11 @@ class FacilityModelBuilder:
 
         obj : T_FacModel
             A bounded type of the ``LocateSolver`` class.
-        predefined_fac : numpy.array
-            A binary 1D array of service facilities that must appear in the
-            solution. For example, consider 3 facilites ``['A', 'B', 'C']``.
-            If facility ``'B'`` must be in the model solution, then the passed
-            in array should be ``[0, 1, 0]``.
+        predefined_fac : numpy.ndarray
+            The service facilities that must appear in the solution, either
+            as a boolean mask or as integer indices. For example, consider 3
+            facilites ``['A', 'B', 'C']``. If facility ``'B'`` must be in the
+            model solution, then pass ``[False, True, False]`` or ``[1]``.
         demand : numpy.array (default None)
             A 1D array of service load or population demand.
         facility_capacity : numpy.array (default None)
@@ -484,37 +485,12 @@ class FacilityModelBuilder:
         None
 
         """
-        if predefined_fac.ndim == 2:
-            n, k = predefined_fac.shape
-            if k != 1:
-                raise ValueError(
-                    "predefined facilties array must only be "
-                    "of shape (n_supply, 1) or (n_supply,)"
-                )
-            predefined_fac = predefined_fac.squeeze()
-
-        n_predefined = len(predefined_fac)
-
         if hasattr(obj, "fac_vars"):
             fac_vars = getattr(obj, "fac_vars")
-            n_facilities = len(fac_vars)
-
-            if n_facilities > n_predefined:  # treat as indices
-                dummies = np.zeros_like(fac_vars)
-                dummies[predefined_fac] = 1
-            elif n_facilities == n_predefined:  # treat as dummies
-                dummies = predefined_fac.copy()
-            else:
-                raise ValueError(
-                    "More preselected facilities were provided than supply sites. "
-                    "Expected fewer preselected facilities than supply sites. Check"
-                    " the shape of the predefined faciltiies & supply sites provided."
-                )
-
-            for i, dummy in enumerate(dummies):
-                if dummy:
-                    fac_vars[i].setInitialValue(1)
-                    fac_vars[i].fixValue()
+            predefined_fac = predefined_facility_indices(predefined_fac, len(fac_vars))
+            for j in predefined_fac:
+                fac_vars[j].setInitialValue(1)
+                fac_vars[j].fixValue()
 
         else:
             raise AttributeError(
@@ -874,3 +850,68 @@ class FacilityModelBuilder:
                 "Before setting interfacility distance constraints dispersion "
                 "objective value and facility assignment variables must be set."
             )
+
+
+def predefined_facility_indices(
+    predefined_fac: np.ndarray, n_facilities: int
+) -> np.ndarray:
+    """
+    Return the indices of the predefined facilities.
+
+    ``predefined_fac`` can be either a boolean mask with one entry for each
+    facility, or an array of facility indices. For backwards compatibility,
+    an integer array of 0s and 1s with one entry for each facility is also
+    read as a mask, with a ``FutureWarning``.
+
+    Parameters
+    ----------
+
+    predefined_fac : numpy.ndarray
+        A boolean mask of shape ``(n_facilities,)`` or ``(n_facilities, 1)``,
+        or an array of facility indices.
+    n_facilities : int
+        The number of candidate facilities.
+
+    Returns
+    -------
+
+    numpy.ndarray
+        The integer indices of the predefined facilities.
+
+    """
+    predefined_fac = np.asarray(predefined_fac)
+    if predefined_fac.ndim == 2:
+        if predefined_fac.shape[1] != 1:
+            raise ValueError(
+                "predefined facilties array must only be "
+                "of shape (n_supply, 1) or (n_supply,)"
+            )
+        predefined_fac = predefined_fac.squeeze(axis=1)
+
+    if predefined_fac.dtype == bool:
+        if len(predefined_fac) != n_facilities:
+            raise ValueError(
+                "A boolean mask of predefined facilities needs one entry for "
+                f"each of the {n_facilities} facilities, not "
+                f"{len(predefined_fac)}."
+            )
+        return np.flatnonzero(predefined_fac)
+
+    is_binary = np.isin(predefined_fac, [0, 1]).all()
+    if len(predefined_fac) == n_facilities and is_binary:
+        warnings.warn(
+            "Reading an array of 0s and 1s with one entry for each facility "
+            "as a mask of predefined facilities. Pass a boolean array for a "
+            "mask, or integer indices, to make this explicit.",
+            FutureWarning,
+            stacklevel=3,
+        )
+        return np.flatnonzero(predefined_fac)
+
+    if len(predefined_fac) > n_facilities:
+        raise ValueError(
+            "More preselected facilities were provided than supply sites. "
+            "Expected fewer preselected facilities than supply sites. Check"
+            " the shape of the predefined faciltiies & supply sites provided."
+        )
+    return predefined_fac.astype(int)
