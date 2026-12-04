@@ -550,7 +550,13 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
                 f"the total demand {demand}."
             )
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True, check: bool = True):
+    def solve(
+        self,
+        solver: pulp.LpSolver,
+        results: bool = True,
+        check: bool = True,
+        raise_on_failure: bool = True,
+    ):
         """
         Solve the ``PMedian`` model.
 
@@ -566,6 +572,10 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
             If ``True``, look for simple reasons that the model has no
             solution, such as too little capacity for the total demand,
             and raise ``SpecificationError`` before solving.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -576,7 +586,8 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         if check:
             self._presolve_validate()
         self.problem.solve(solver)
-        self.check_status()
+        if not self.check_status(raise_on_failure):
+            return self
 
         if results:
             self.facility_client_array()
@@ -1074,7 +1085,12 @@ class KNearestPMedian(PMedian):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True):
+    def solve(
+        self,
+        solver: pulp.LpSolver,
+        results: bool = True,
+        raise_on_failure: bool = True,
+    ):
         """
 
         Solve the k-nearest p-median model.
@@ -1091,6 +1107,10 @@ class KNearestPMedian(PMedian):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover which
             demand) and vice versa, and the uncovered demand.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -1107,7 +1127,8 @@ class KNearestPMedian(PMedian):
             self._create_sparse_matrix()
             self._from_sparse_matrix()
             self.problem.solve(solver)
-            self.check_status()
+            if not self.check_status(raise_on_failure):
+                return self
 
             # check the result
             placeholder_vars = getattr(self, "placeholder_vars")

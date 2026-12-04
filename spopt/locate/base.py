@@ -22,6 +22,20 @@ class SpecificationError(pulp.PulpError):
     pass
 
 
+class NotSolvedError(RuntimeError):
+    """
+    Raised when a model's solve doesn't end with an optimal solution.
+
+    The model is kept as ``.model``, and the solve status (such as
+    ``"Infeasible"``) as ``.status``, so that the model can be examined.
+    """
+
+    def __init__(self, msg: str, model, status: str):
+        super().__init__(msg)
+        self.model = model
+        self.status = status
+
+
 class LocateSolver(BaseSpOptExactSolver):
     """Base class for the ``locate`` package."""
 
@@ -49,16 +63,36 @@ class LocateSolver(BaseSpOptExactSolver):
         """
         pass
 
-    def check_status(self):
-        """Ensure a model is solved."""
+    @property
+    def status(self) -> str:
+        """The status of the last solve, such as ``"Optimal"`` or ``"Infeasible"``."""
+        return STATUS_CODES[self.problem.status]
 
-        if self.problem.status != 1:
-            status = STATUS_CODES[self.problem.status]
+    def check_status(self, raise_on_failure: bool = True) -> bool:
+        """
+        Check whether a model is solved.
+
+        Parameters
+        ----------
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the model is not solved.
+
+        Returns
+        -------
+
+        bool
+            ``True`` if the model is solved to optimality.
+
+        """
+        if self.problem.status == 1:
+            return True
+        if raise_on_failure:
             msg = (
-                f"Model is not solved: {status}. "
+                f"Model is not solved: {self.status}. "
                 "See ``pulp.constants.LpStatus`` for more information."
             )
-            raise RuntimeError(msg)
+            raise NotSolvedError(msg, self, self.status)
+        return False
 
 
 class BaseOutputMixin:

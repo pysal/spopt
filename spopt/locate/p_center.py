@@ -399,7 +399,12 @@ class PCenter(LocateSolver, BaseOutputMixin):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True):
+    def solve(
+        self,
+        solver: pulp.LpSolver,
+        results: bool = True,
+        raise_on_failure: bool = True,
+    ):
         """
         Solve the ``PCenter`` model.
 
@@ -411,6 +416,10 @@ class PCenter(LocateSolver, BaseOutputMixin):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover
             which demand) and vice-versa, and the uncovered demand.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -419,7 +428,8 @@ class PCenter(LocateSolver, BaseOutputMixin):
 
         """
         self.problem.solve(solver)
-        self.check_status()
+        if not self.check_status(raise_on_failure):
+            return self
 
         if results:
             self.facility_client_array()
