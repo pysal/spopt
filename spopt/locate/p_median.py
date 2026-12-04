@@ -263,28 +263,19 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
             p_median, r_cli, r_fac, "z[{i}_{j}]"
         )
 
+        needs_capacities = predefined_facilities_arr is not None
+        if needs_capacities and fulfill_predefined_fac and facility_capacities is None:
+            raise SpecificationError(
+                "Data on the capacity of the facility is missing, "
+                "so the model cannot be calculated."
+            )
         if predefined_facilities_arr is not None:
-            if fulfill_predefined_fac and facility_capacities is not None:
-                sum_predefined_fac_cap = np.sum(
-                    facility_capacities[predefined_facilities_arr]
-                )
-                if sum_predefined_fac_cap <= weights.sum():
-                    FacilityModelBuilder.add_predefined_facility_constraint(
-                        p_median,
-                        predefined_facilities_arr,
-                        weights,
-                        facility_capacities,
-                    )
-                else:
-                    raise SpecificationError(
-                        "Problem is infeasible. The predefined facilities can't be "
-                        "fulfilled, because their capacity is larger than the total "
-                        f"demand {weights.sum()}."
-                    )
-            elif fulfill_predefined_fac and facility_capacities is None:
-                raise SpecificationError(
-                    "Data on the capacity of the facility is missing, "
-                    "so the model cannot be calculated."
+            if fulfill_predefined_fac:
+                FacilityModelBuilder.add_predefined_facility_constraint(
+                    p_median,
+                    predefined_facilities_arr,
+                    weights,
+                    facility_capacities,
                 )
             else:
                 FacilityModelBuilder.add_predefined_facility_constraint(
@@ -292,15 +283,6 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
                 )
 
         if facility_capacities is not None:
-            sorted_capacities = np.sort(facility_capacities)
-            highest_possible_capacity = sorted_capacities[-p_facilities:].sum()
-            if highest_possible_capacity < weights.sum():
-                raise SpecificationError(
-                    "Problem is infeasible. The highest possible capacity "
-                    f"{highest_possible_capacity}, coming from the {p_facilities} "
-                    "sites with the highest capacity, is smaller than "
-                    f"the total demand {weights.sum()}."
-                )
             FacilityModelBuilder.add_facility_capacity_constraint(
                 p_median,
                 weights,
@@ -308,6 +290,14 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
                 range(len(weights)),
                 range(len(facility_capacities)),
             )
+
+        # what _presolve_validate() needs to look for problems that have no solution
+        p_median._check_inputs = {
+            "p_facilities": p_facilities,
+            "facility_capacities": facility_capacities,
+            "predefined": predefined_facilities_arr if fulfill_predefined_fac else None,
+        }
+
         p_median.__add_obj(r_cli, r_fac)
 
         FacilityModelBuilder.add_facility_constraint(p_median, p_facilities)
@@ -519,7 +509,48 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True):
+    def _presolve_validate(self) -> None:
+        """
+        Look for simple reasons that the model has no solution, before solving.
+
+        This compares the capacities given when the model was built with the
+        total demand. It raises ``SpecificationError`` when
+
+        - the ``p_facilities`` largest capacities can't hold the total demand;
+        - or, with ``fulfill_predefined_fac=True``, the predefined facilities
+          can't all be filled, because their combined capacity is larger than
+          the total demand.
+
+        If you change the model's constraints after building it, these
+        checks may no longer apply, so solve with ``check=False``.
+
+        """
+        inputs = getattr(self, "_check_inputs", None)
+        if inputs is None or inputs["facility_capacities"] is None:
+            return
+        capacities = np.asarray(inputs["facility_capacities"])
+        p_facilities = inputs["p_facilities"]
+        demand = self.ai_sum
+
+        if inputs["predefined"] is not None:
+            predefined_capacity = np.sum(capacities[inputs["predefined"]])
+            if predefined_capacity > demand:
+                raise SpecificationError(
+                    "Problem is infeasible. The predefined facilities can't be "
+                    "fulfilled, because their capacity is larger than the total "
+                    f"demand {demand}."
+                )
+
+        highest_possible_capacity = np.sort(capacities)[-p_facilities:].sum()
+        if highest_possible_capacity < demand:
+            raise SpecificationError(
+                "Problem is infeasible. The highest possible capacity "
+                f"{highest_possible_capacity}, coming from the {p_facilities} "
+                "sites with the highest capacity, is smaller than "
+                f"the total demand {demand}."
+            )
+
+    def solve(self, solver: pulp.LpSolver, results: bool = True, check: bool = True):
         """
         Solve the ``PMedian`` model.
 
@@ -531,6 +562,10 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover
             which demand) and vice-versa, and the uncovered demand.
+        check : bool (default True)
+            If ``True``, look for simple reasons that the model has no
+            solution, such as too little capacity for the total demand,
+            and raise ``SpecificationError`` before solving.
 
         Returns
         -------
@@ -538,6 +573,8 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         spopt.locate.p_median.PMedian
 
         """
+        if check:
+            self._presolve_validate()
         self.problem.solve(solver)
         self.check_status()
 
