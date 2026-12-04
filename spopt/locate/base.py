@@ -30,6 +30,38 @@ class LocateSolver(BaseSpOptExactSolver):
         self.problem = problem
         self.aij = np.array([[]])
 
+    def add_constraint(self, constraint: pulp.LpConstraint, name: str):
+        """
+        Add a constraint of your own to the model, with a name.
+
+        For example, to make sure that at least one of sites 3, 4 and 5 is
+        open in a ``PMedian``:
+
+        >>> model.add_constraint(
+        ...     pulp.lpSum(model.fac_vars[j] for j in [3, 4, 5]) >= 1,
+        ...     "one_in_the_north",
+        ... )
+
+        Parameters
+        ----------
+
+        constraint : pulp.LpConstraint
+            The constraint, written in the model's decision variables.
+        name : str
+            A name for the constraint, which must not already be used. The
+            constraint can be found again with ``problem.constraints[name]``.
+
+        Returns
+        -------
+
+        The model, so that calls can be chained.
+
+        """
+        if name in self.problem.constraints:
+            raise ValueError(f"The model already has a constraint named {name!r}.")
+        self.problem += constraint, name
+        return self
+
     @abstractmethod
     def solve(self, solver: pulp.LpSolver):
         """
