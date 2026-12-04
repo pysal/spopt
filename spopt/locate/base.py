@@ -168,6 +168,37 @@ class BackupPercentageMixinMixin:
         self.backup_perc = (self.problem.objective.value() / len(self.cli_vars)) * 100.0
 
 
+def is_chosen(var: pulp.LpVariable, tolerance: float = 1e-6) -> bool:
+    """
+    Whether a decision variable is "on" in a solution.
+
+    Solvers often return values like ``1e-11`` where a variable should be
+    exactly zero. So, a binary or integer variable counts as chosen when its
+    value is above ``0.5``, and a continuous variable (for example, a share of
+    a client's demand) when its value is above ``tolerance``.
+
+    Parameters
+    ----------
+
+    var : pulp.LpVariable
+        A solved decision variable.
+    tolerance : float (default 1e-6)
+        The smallest value that counts as chosen for a continuous variable.
+
+    Returns
+    -------
+
+    bool
+
+    """
+    value = var.value()
+    if value is None:
+        return False
+    if var.cat == pulp.LpContinuous:
+        return value > tolerance
+    return value > 0.5
+
+
 T_FacModel = TypeVar("T_FacModel", bound=LocateSolver)
 
 
