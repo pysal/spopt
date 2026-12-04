@@ -79,7 +79,7 @@ class PCenter(LocateSolver, BaseOutputMixin):
 
     """  # noqa: E501
 
-    def __init__(self, name: str, problem: pulp.LpProblem, aij: np.array):
+    def __init__(self, name: str, problem: pulp.LpProblem, aij: np.ndarray):
         self.problem = problem
         self.name = name
         self.aij = aij
@@ -103,9 +103,9 @@ class PCenter(LocateSolver, BaseOutputMixin):
     @classmethod
     def from_cost_matrix(
         cls,
-        cost_matrix: np.array,
+        cost_matrix: np.ndarray,
         p_facilities: int,
-        predefined_facilities_arr: np.array = None,
+        predefined_facilities_arr: np.ndarray = None,
         name: str = "p-center",
     ):
         """

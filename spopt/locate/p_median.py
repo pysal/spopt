@@ -90,7 +90,7 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         self,
         name: str,
         problem: pulp.LpProblem,
-        aij: np.array,
+        aij: np.ndarray,
         weights_sum: int | float,
     ):
         self.aij = aij
@@ -134,11 +134,11 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
     @classmethod
     def from_cost_matrix(
         cls,
-        cost_matrix: np.array,
-        weights: np.array,
+        cost_matrix: np.ndarray,
+        weights: np.ndarray,
         p_facilities: int,
-        predefined_facilities_arr: np.array = None,
-        facility_capacities: np.array = None,
+        predefined_facilities_arr: np.ndarray = None,
+        facility_capacities: np.ndarray = None,
         fulfill_predefined_fac: bool = False,
         name: str = "p-median",
     ):
@@ -599,18 +599,18 @@ class KNearestPMedian(PMedian):
         The problem name.
     ai_sum : Union[int, float]
         The sum of weights representing the service loads of the clients.
-    clients : np.array
+    clients : np.ndarray
         An array of coordinates of clients.
-    facilities : np.array
+    facilities : np.ndarray
         An array of coordinates of facilities.
-    weights : np.array
+    weights : np.ndarray
         An array of weights representing the service loads of the clients.
-    k_array : np.array
+    k_array : np.ndarray
         An array of k values representing the number of nearest facilities
         for each client.
     p_facilities: int
         The number of facilities to be located.
-    capacities : np.array or None
+    capacities : np.ndarray or None
         An array of facility capacities. None if capacity constraints are
         not considered.
     distance_metric : str
@@ -644,12 +644,12 @@ class KNearestPMedian(PMedian):
         self,
         name: str,
         ai_sum: int | float,
-        clients: np.array,
-        facilities: np.array,
-        weights: np.array,
-        k_array: np.array,
+        clients: np.ndarray,
+        facilities: np.ndarray,
+        weights: np.ndarray,
+        k_array: np.ndarray,
         p_facilities: int,
-        capacities: np.array = None,
+        capacities: np.ndarray = None,
         distance_metric: str = "euclidean",
     ):
         self.ai_sum = ai_sum
@@ -663,7 +663,7 @@ class KNearestPMedian(PMedian):
         self.name = name
 
     def __add_obj(
-        self, max_distance: np.array, range_clients: range, range_facility: range
+        self, max_distance: np.ndarray, range_clients: range, range_facility: range
     ) -> None:
         """
         Add the objective function to the model.
@@ -671,7 +671,7 @@ class KNearestPMedian(PMedian):
         Parameters
         ----------
 
-        max_distance : np.array
+        max_distance : np.ndarray
             An array of distances between each client and their k nearest facility.
             For example, when k = 2, this array will only store the distances between
             each client and their nearest and second nearest facility.
@@ -873,7 +873,7 @@ class KNearestPMedian(PMedian):
         weights_cols: str,
         p_facilities: int,
         facility_capacity_col: str = None,
-        k_array: np.array = None,
+        k_array: np.ndarray = None,
         distance_metric: str = "euclidean",
         name: str = "k-nearest-p-median",
     ):
@@ -897,7 +897,7 @@ class KNearestPMedian(PMedian):
         facility_capacity_col : str, optional
             The column name in gdf_fac representing the capacity of each facility,
             by default None.
-        k_array : np.array, optional
+        k_array : np.ndarray, optional
             An array of integers representing the k values for each client.
             If not provided, a default value of 5 or the number of facilities,
             whichever is smaller, will be used.
