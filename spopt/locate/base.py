@@ -633,6 +633,54 @@ class FacilityModelBuilder:
             )
 
     @staticmethod
+    def add_elastic_capacity(obj: T_FacModel, penalty: float) -> None:
+        """
+        Let every facility serve more than its capacity, at a cost.
+
+        Each capacity constraint ``capacity_{j}`` gets a variable
+        :math:`e_j \\geq 0` for the extra capacity at facility :math:`j`,
+
+        :math:`a_i Z_{ij} \\leq C_j X_j + e_j`
+
+        and ``penalty`` times each :math:`e_j` is added to the objective. A
+        model with too little capacity can then be solved, and the solution
+        shows where more capacity is needed.
+
+        Parameters
+        ----------
+
+        obj: T_FacModel
+            A bounded type of the ``LocateSolver`` class, with capacity
+            constraints already added.
+        penalty : float
+            The cost, in the units of the objective, of each unit of extra
+            capacity.
+
+        Returns
+        -------
+
+        None
+
+        """
+        model = getattr(obj, "problem")
+        names = sorted(
+            (name for name in model.constraints if name.startswith("capacity_")),
+            key=lambda name: int(name.split("_")[-1]),
+        )
+        if not names:
+            raise AttributeError(
+                "Capacity constraints must be added before they can be made elastic."
+            )
+        extra = []
+        for name in names:
+            var = pulp.LpVariable(f"extra_{name}", lowBound=0)
+            model.constraints[name].addInPlace(-var)
+            extra.append(var)
+        model.objective += penalty * pulp.lpSum(extra)
+        setattr(obj, "extra_capacity_vars", extra)
+        setattr(obj, "elastic_penalty", penalty)
+
+    @staticmethod
     def add_client_demand_satisfaction_constraint(
         obj: T_FacModel,
         range_client: range,

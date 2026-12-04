@@ -167,13 +167,12 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
         self.aij = weights.reshape(n_cli, 1) * self._cost_matrix
         self.ai_sum = weights.sum()
-        self.problem.setObjective(
-            pulp.lpSum(
-                self.aij[i, j] * cli_vars[i, j]
-                for i in range(n_cli)
-                for j in range(n_fac)
-            )
+        objective = pulp.lpSum(
+            self.aij[i, j] * cli_vars[i, j] for i in range(n_cli) for j in range(n_fac)
         )
+        if getattr(self, "extra_capacity_vars", None) is not None:
+            objective += self.elastic_penalty * pulp.lpSum(self.extra_capacity_vars)
+        self.problem.setObjective(objective)
         for j in range(n_fac):
             for name in (f"capacity_{j}", f"fill_predefined_{j}"):
                 constraint = self.problem.constraints.get(name)
@@ -595,8 +594,9 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
                     f"demand {demand}."
                 )
 
+        elastic = getattr(self, "extra_capacity_vars", None) is not None
         highest_possible_capacity = np.sort(capacities)[-p_facilities:].sum()
-        if highest_possible_capacity < demand:
+        if not elastic and highest_possible_capacity < demand:
             raise SpecificationError(
                 "Problem is infeasible. The highest possible capacity "
                 f"{highest_possible_capacity}, coming from the {p_facilities} "
