@@ -41,3 +41,40 @@ You can also [fork](https://help.github.com/articles/fork-a-repo/ ) the
 fork. By making changes to your local clone and submitting a pull request to
 [`pysal/spopt`](https://github.com/pysal/spopt), you can contribute to spopt
 development.
+
+## Optimization solvers (`PuLP` / `CBC`)
+
+Models in `spopt.locate` formulate mixed-integer linear programs via [`PuLP`](https://coin-or.github.io/pulp/) and default to the open-source [`COIN-OR CBC`](https://github.com/coin-or/Cbc) solver (`pulp.PULP_CBC_CMD()`).
+
+### Recommended setup (`conda-forge`)
+
+Installing `spopt` via `conda` or `mamba` from `conda-forge` is strongly recommended over `pip`, as it installs native solver binaries cleanly across Linux, Windows, and macOS (Intel and Apple Silicon):
+
+```sh
+conda install --channel conda-forge spopt coincbc
+```
+
+You can verify that `PuLP` can execute `CBC` properly in your environment by running:
+
+```sh
+pulptest
+```
+
+### Installing via `pip` and troubleshooting `CBC`
+
+`pip install spopt` installs `PuLP` with its bundled `CBC` executable (`pulp.PULP_CBC_CMD()`), whereas `pulp.COIN_CMD()` expects a standalone system-wide `cbc` installation. If you encounter solver execution errors (`PulpSolverError: Pulp: cannot execute cbc` or `OSError: [Errno 86] Bad CPU type in executable` on Apple Silicon):
+
+* **Install `cbc` via your system package manager** and pass its path explicitly:
+  * **macOS (Homebrew):** `brew install cbc`
+  * **Ubuntu / Debian:** `sudo apt-get install coinor-cbc`
+
+  ```python
+  import shutil
+  import pulp
+
+  solver = pulp.PULP_CBC_CMD(path=shutil.which("cbc"), msg=False)
+  model.solve(solver)
+  ```
+* **Windows `cannot execute cbc.exe` workaround:** Passing `keepFiles=True` (`pulp.PULP_CBC_CMD(keepFiles=True)`) can resolve temporary file permission/execution issues on some Windows setups.
+
+For additional solver backends (`GLPK`, `HiGHS`, `GUROBI`, `CPLEX`, etc.), see the [`PuLP` solver configuration documentation](https://coin-or.github.io/pulp/guides/how_to_configure_solvers.html).
