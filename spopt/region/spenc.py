@@ -66,13 +66,13 @@ class Spenc(BaseSpOptHeuristicSolver):
         n_clusters : int (default 5)
             The number of clusters to form.
         random_state : int or numpy.random.RandomState (default None)
-            A pseudo random number generator used for the initialization of the lobpcg
-            eigen vectors decomposition when ``eigen_solver='amg'`` and by the
-            :math:`k`-Means initialization.  If ``int``, ``random_state`` is the seed
-            used by the random number generator; If ``numpy.random.RandomState``,
-            ``random_state`` is the random number generator; If ``None``,
-            the random number generator is the numpy.random.RandomState
-            instance used by ``numpy.random``.
+            A pseudo random number generator used to draw the starting vector of
+            the eigen decomposition, by ``assign_labels='discretize'``, and by the
+            :math:`k`-means initialization when ``assign_labels='kmeans'``. If
+            ``int``, ``random_state`` is the seed used by the random number
+            generator; If ``numpy.random.RandomState``, ``random_state`` is the
+            random number generator; If ``None``, the random number generator is
+            the numpy.random.RandomState instance used by ``numpy.random``.
         gamma : int, float (default 1)
             Kernel coefficient for rbf, poly, sigmoid, laplacian and chi2 kernels.
             Ignored for ``affinity='nearest_neighbors'``.
@@ -85,7 +85,8 @@ class Spenc(BaseSpOptHeuristicSolver):
         n_init : int (default 10)
             The number of times the :math:`k`-means algorithm will be run with
             different centroid seeds. The final results will be the best output of
-            ``n_init`` consecutive runs in terms of inertia.
+            ``n_init`` consecutive runs in terms of inertia. Only used when
+            ``assign_labels='kmeans'``.
         affinity : str, array-like, callable (default 'rbf')
             If a ``str``, valid values include
             ``{'nearest_neighbors', 'precomputed', 'rbf'}`` or one of the kernels
@@ -96,9 +97,9 @@ class Spenc(BaseSpOptHeuristicSolver):
         n_neighbors : int (default 10)
             The number of neighbors to use when constructing the affinity matrix using
             the nearest neighbors method. Ignored for ``affinity='rbf'``.
-        eigen_tol : float (default 1e-7)
-            Stopping criterion for eigen decomposition of the Laplacian matrix
-            when using ``'arpack'`` as the ``eigen_solver``.
+        eigen_tol : float (default 1e-9)
+            Stopping criterion for the eigen decomposition of the Laplacian matrix.
+            Unlike ``eigen_solver``, this is always used.
         assign_labels : str (default 'discretize')
             The strategy to use to assign labels in the embedding
             space. There are three ways to assign labels after the laplacian
