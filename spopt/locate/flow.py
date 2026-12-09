@@ -1108,6 +1108,9 @@ class FRLM(FRLMCoverageMixin, FRLMNodeCoverageMixin, FRLMSolverStatsMixin):
             - "combination": Generate all possible facility combinations
             - "ac_pc": Generate K and a sets for Arc Cover Path Cover
 
+            Explicit methods must match the model type: "combination" for
+            capacitated models and "ac_pc" otherwise.
+
         Returns
         -------
         dict
@@ -1115,7 +1118,15 @@ class FRLM(FRLMCoverageMixin, FRLMNodeCoverageMixin, FRLMSolverStatsMixin):
             or sets K and a sets (ac_pc method).
         """
 
-        method = "combination" if self.capacity is not None else "ac_pc"
+        model_method = "combination" if self.capacity is not None else "ac_pc"
+        if method == "auto":
+            method = model_method
+        elif method not in ("combination", "ac_pc"):
+            raise ValueError("method must be 'auto', 'combination', or 'ac_pc'")
+        elif method != model_method:
+            raise ValueError(
+                f"This model does not support method={method!r}; use {model_method!r}"
+            )
 
         if method == "ac_pc":
             if self.scipy_network is None:
