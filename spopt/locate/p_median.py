@@ -187,7 +187,7 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         >>> ntw = spaghetti.Network(in_data=lattice)
         >>> streets = spaghetti.element_as_gdf(ntw, arcs=True)
         >>> streets_buffered = geopandas.GeoDataFrame(
-        ...     geopandas.GeoSeries(streets["geometry"].buffer(0.2).unary_union),
+        ...     geopandas.GeoSeries(streets["geometry"].buffer(0.2).union_all()),
         ...     crs=streets.crs,
         ...     columns=["geometry"]
         ... )
@@ -388,7 +388,7 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         >>> ntw = spaghetti.Network(in_data=lattice)
         >>> streets = spaghetti.element_as_gdf(ntw, arcs=True)
         >>> streets_buffered = geopandas.GeoDataFrame(
-        ...     geopandas.GeoSeries(streets["geometry"].buffer(0.2).unary_union),
+        ...     geopandas.GeoSeries(streets["geometry"].buffer(0.2).union_all()),
         ...     crs=streets.crs,
         ...     columns=["geometry"]
         ... )
