@@ -426,7 +426,7 @@ class LastMile:
         else:
             self._setup_graph(all_lonlats=all_lonlats)
 
-        self.result_ = self.model.solve(stop=stop, *args, **kwargs)
+        self.result_ = self.model.solve(stop, *args, **kwargs)
         self.routes_, self.stops_ = utils.routes_and_stops(
             self.result_.best,
             self.model,
