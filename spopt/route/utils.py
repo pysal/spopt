@@ -301,7 +301,14 @@ def routes_and_stops(
     return route_output, stop_output
 
 
-def route_webmap(problem, model, locs, depot_location, return_dataframes=False):
+def route_webmap(
+    problem,
+    model,
+    locs,
+    depot_location,
+    return_dataframes=False,
+    tiles="OpenStreetMap",
+):
     """
     Create a webmap from input data.
 
@@ -326,6 +333,9 @@ def route_webmap(problem, model, locs, depot_location, return_dataframes=False):
         whether or not to return the routes and stops dataframes as well
         as the route map. If True, then the output is returned as a tuple
         containing (map, routes, stops). Otherwise, the output is just the map.
+    tiles   :   str or xyzservices.TileProvider
+        the basemap tiles, passed on to geopandas.GeoDataFrame.explore().
+        Defaults to OpenStreetMap, since CartoDB tiles now need an API key.
 
     Returns
     -------
@@ -335,7 +345,7 @@ def route_webmap(problem, model, locs, depot_location, return_dataframes=False):
     """
     routes, stops = routes_and_stops(problem, model, locs, depot_location)
     m = routes.sort_values("route_name").explore(
-        "route_name", categorical=True, tiles="CartoDB positron"
+        "route_name", categorical=True, tiles=tiles
     )
     stops_for_map = stops.copy()
     stops_for_map["eta"] = stops.eta.astype(str)

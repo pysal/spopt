@@ -437,14 +437,20 @@ class LastMile:
             **self.routing_kws_,
         )
 
-    def explore(self):
+    def explore(self, tiles="OpenStreetMap"):
         """
         Make a webmap of the solution, colored by the route name.
+
+        Parameters
+        ----------
+        tiles   :   str or xyzservices.TileProvider
+            the basemap tiles, passed on to geopandas.GeoDataFrame.explore().
+            Defaults to OpenStreetMap, since CartoDB tiles now need an API key.
         """
         if not hasattr(self, "routes_"):
             raise SpecificationError("must have solved the model to show the result")
         m = self.routes_.sort_values("route_name").explore(
-            "route_name", categorical=True, tiles="CartoDB positron"
+            "route_name", categorical=True, tiles=tiles
         )
         stops_for_map = self.stops_.copy()
         for col in stops_for_map.columns:
