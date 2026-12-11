@@ -358,7 +358,7 @@ class LastMile:
         self,
         stop=None,
         routing=None,
-        routing_kws={},
+        routing_kws=None,
         *args,
         **kwargs,
     ):
