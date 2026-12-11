@@ -402,11 +402,6 @@ class LastMile:
                 "must assign both clients and trucks to solve a problem instance."
             )
 
-        all_lonlats = numpy.vstack(
-            [self.depot_location]
-            + list(shapely.get_coordinates(self.clients_.geometry))
-        )
-
         # if engine is provided
         routing_kws = {} if routing_kws is None else dict(routing_kws)
         if routing is not None:
@@ -416,15 +411,8 @@ class LastMile:
                 routing(base_url=base_url) if base_url else routing(**routing_kws)
             )
             print(f"routing engine is defined as: {self.routing_}")
-            self._setup_graph(
-                all_lonlats=all_lonlats,
-                routing=self.routing_,
-                routing_kws=self.routing_kws_,
-            )
 
-        # if no engine is provided
-        else:
-            self._setup_graph(all_lonlats=all_lonlats)
+        self._setup_graph()
 
         self.result_ = self.model.solve(stop, *args, **kwargs)
         self.routes_, self.stops_ = utils.routes_and_stops(
@@ -469,9 +457,10 @@ class LastMile:
         ).explore(m=m, color="black", marker_type="marker")
         return m
 
-    def _setup_graph(self, all_lonlats, *args, **kwargs):
+    def _setup_graph(self):
         """
-        This sets up the graph pertaining to an inputted set of longitude and latitude coordinates.
+        Set up the graph between the depot and clients, using the routing
+        engine in self.routing_ if one is set, and haversine distances if not.
 
         Note that this assumes that there is a single vehicle profile.
 
