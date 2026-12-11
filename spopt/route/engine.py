@@ -6,6 +6,10 @@ import shapely
 from routingpy import OSRM, Valhalla
 from sklearn import metrics
 
+EARTH_RADIUS_M = 6_371_000
+# assumed travel speed for haversine leg durations (36 km/h)
+ASSUMED_SPEED_M_PER_S = 10
+
 
 def build_specific_route(waypoints, return_durations=True, routing=None, **kwargs):
     """
@@ -57,8 +61,8 @@ def build_specific_route(waypoints, return_durations=True, routing=None, **kwarg
                     metrics.pairwise.haversine_distances(
                         [prep_points[i]], [prep_points[i + 1]]
                     )
-                    * 637000
-                    / 10
+                    * EARTH_RADIUS_M
+                    / ASSUMED_SPEED_M_PER_S
                 )
                 for i in range(len(prep_points) - 1)
             ]
@@ -117,7 +121,7 @@ def build_route_table(demand_sites, candidate_depots, cost="distance", **kwargs)
                 numpy.fliplr(numpy.deg2rad(coords_array)),
                 metric="haversine",
             )
-            * 6371000
+            * EARTH_RADIUS_M
         )
         durations = numpy.zeros_like(
             distances
