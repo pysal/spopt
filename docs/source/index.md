@@ -45,6 +45,14 @@ notebooks/facloc-disperse-real-world.ipynb
 notebooks/flow.ipynb
 ```
 
+```{toctree}
+:hidden:
+:caption: Route
+:maxdepth: 1
+
+notebooks/route.ipynb
+```
+
 
 ```{toctree}
 :hidden:
