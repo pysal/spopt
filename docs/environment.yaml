@@ -40,4 +40,6 @@ dependencies:
   - pip:
     - pulp[glpk]<4
     - routingpy
+    - pyvrp
+    - randomname
     - matplotlib_scalebar
