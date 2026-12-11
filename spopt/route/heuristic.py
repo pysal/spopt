@@ -16,7 +16,7 @@ _DEFAULT_DEPOT_OPEN = pandas.Timestamp("2030-01-02 07:45:00")
 _DEFAULT_MAX_DURATION = pandas.Timedelta(hours=8)
 
 
-class LastMile:
+class VRP:
     def __init__(
         self,
         depot_location=None,
@@ -26,7 +26,7 @@ class LastMile:
         cost_unit=1e-4,
     ):
         """
-        Initialize a LastMile problem.
+        Initialize a vehicle routing problem.
 
         Arguments
         ---------
@@ -65,7 +65,7 @@ class LastMile:
         max_distance=None,
     ):
         """
-        Add a single vehicle type to the LastMile problem. Must have
+        Add a single vehicle type to the vehicle routing problem. Must have
         added clients first before setting up trucks, since the truck capacity
         will be re-scaled to provide the count of minimum delivery values the
         truck can carry.
@@ -97,7 +97,7 @@ class LastMile:
 
         Returns
         -------
-        this LastMile object with these new truck types
+        this VRP object with these new truck types
         """
         if not hasattr(self, "demand_unit_"):
             raise SpecificationError(
@@ -147,7 +147,7 @@ class LastMile:
 
     def add_trucks_from_frame(self, truck_frame, n_trucks=None):
         """
-        Add a single vehicle type to the LastMile problem. Must have
+        Add a single vehicle type to the vehicle routing problem. Must have
         added clients first before setting up trucks, since the truck capacity
         will be re-scaled to provide the count of minimum delivery values the
         truck can carry.
@@ -185,7 +185,7 @@ class LastMile:
 
         Returns
         -------
-        A LastMile() object modified in place to add a new truck type
+        A VRP() object modified in place to add a new truck type
         """
         if n_trucks is not None:
             raise NotImplementedError("will not yet calculate truck fractions")
@@ -245,7 +245,7 @@ class LastMile:
 
         Returns
         -------
-        this LastMile() object with clients set to the clients_ attribute,
+        this VRP() object with clients set to the clients_ attribute,
         a depot objecti assigned as the depot_ attribute, and the unit of
         demand assigned to the demand_unit_ attribute.
         """
@@ -372,7 +372,7 @@ class LastMile:
         **kwargs,
     ):
         """
-        Solve a LastMile() instance according to the existing specification.
+        Solve a VRP() instance according to the existing specification.
 
         Parameters
         ----------
@@ -395,7 +395,7 @@ class LastMile:
 
         Returns
         -------
-        This LastMile() object, having added the results object to self.result_,
+        This VRP() object, having added the results object to self.result_,
         as well as the routes and stops found to routes_ and stops_, respectively
 
         Notes

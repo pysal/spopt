@@ -1,1 +1,1 @@
-from .heuristic import LastMile
+from .heuristic import VRP

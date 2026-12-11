@@ -50,4 +50,4 @@ Heuristic approaches to vehicle routing problems.
 .. autosummary::
    :toctree: generated/
 
-    route.LastMile
+    route.VRP

@@ -10,10 +10,10 @@ import pytest
 import pyvrp
 from pyvrp.stop import MaxIterations
 
-from spopt.route.heuristic import LastMile
+from spopt.route.heuristic import VRP
 
 
-def test_lastmile_route():
+def test_vrp():
     trucks = pandas.DataFrame(
         [
             ["big", "lng", 2000, 280, 0.004, 0.50, 5],
@@ -40,7 +40,7 @@ def test_lastmile_route():
     depot = gdf.iloc[0, :]
 
     print("initializing model")
-    m = LastMile(
+    m = VRP(
         depot_location=(depot.longitude.item(), depot.latitude.item()),
         depot_open=pandas.Timestamp("2030-01-02 07:00:00"),
         depot_close=pandas.Timestamp("2030-01-02 20:00:00"),
