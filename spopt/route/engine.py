@@ -108,8 +108,9 @@ def build_route_table(demand_sites, candidate_depots, cost="distance", **kwargs)
         # no engine is provided
 
         warnings.warn(
-            "Failed to connect to routing engine... using haversine distance"
-            "durations = 0"
+            "No routing engine provided, so using haversine distances"
+            " and setting all durations to 0.",
+            stacklevel=2,
         )
 
         coords_array = numpy.array(
