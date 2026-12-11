@@ -235,7 +235,7 @@ class LastMile:
         demand assigned to the demand_unit_ attribute. 
         """
         coords = shapely.get_coordinates(locations.geometry)
-        all_coords = numpy.row_stack((self.depot_location, coords))
+        all_coords = numpy.vstack((self.depot_location, coords))
         n_clients = coords.shape[0]
 
         locints = utils.integralize_lonlat(all_coords)
