@@ -437,8 +437,6 @@ class LastMile:
             **self.routing_kws_,
         )
 
-    solve.__doc__ = pyvrp.Model.solve.__doc__
-
     def explore(self):
         """
         Make a webmap of the solution, colored by the route name.
