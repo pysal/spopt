@@ -72,7 +72,7 @@ docs = [
     "matplotlib>=3.8",
     "matplotlib-scalebar",
     "osmnx>=2",
-    "pyvrp>=0.11.3",
+    "pyvrp>=0.11.3,<0.14",
     "randomname",
     "routingpy",
     "seaborn",
@@ -83,7 +83,7 @@ sa3 = [
     "numba",
 ]
 route = [
-    "pyvrp>=0.11.3",
+    "pyvrp>=0.11.3,<0.14",
     "randomname",
     "routingpy",
 ]
