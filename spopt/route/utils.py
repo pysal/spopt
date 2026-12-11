@@ -11,7 +11,10 @@ from spopt.route import engine
 MIDNIGHT = pandas.to_datetime("2030-01-02 00:00:00", format="%Y-%m-%d %H:%M:%S")
 
 
-def integralize_time_windows(windows, freq=pandas.Timedelta(minutes=1)):
+_ONE_MINUTE = pandas.Timedelta(minutes=1)
+
+
+def integralize_time_windows(windows, freq=_ONE_MINUTE):
     """
     Convert time windows to a count of time units since midnight.
 
@@ -62,7 +65,8 @@ def integralize_lonlat(lonlat, offset=True):
         input geometries or coordinate values to convert to integer positions
     offset  : bool
         whether or not to remove the false northing/easting on the UTM
-        reference frame, making the bottom left of the reference frame correspond to location 0,0. This is done by default.
+        reference frame, making the bottom left of the reference frame
+        correspond to location 0,0. This is done by default.
 
     Returns
     -------
@@ -157,7 +161,7 @@ def routes_and_stops(
     # problem assumes all trucks have the same departure time
     # problem assumes that this is in minutes since 00:00:00
 
-    route_lut = dict(zip(route_names, solution.routes()))
+    route_lut = dict(zip(route_names, solution.routes(), strict=True))
     stops = [(route_name, r.visits()) for route_name, r in route_lut.items()]
 
     stops = (
@@ -239,7 +243,7 @@ def routes_and_stops(
         coordinates = shapely.get_coordinates(group.geometry)
         shape, durations = engine.build_specific_route(
             numpy.vstack((depot_location, coordinates, depot_location)),
-            routing=kwargs.get("routing", None),
+            routing=kwargs.get("routing"),
         )
         route_truck_type = route_obj.vehicle_type()
         truck_obj = model.vehicle_types[route_truck_type]
@@ -366,7 +370,7 @@ def route_webmap(
         "route_name",
         m=m,
         legend=False,
-        style_kwds=dict(color="black", radius=3, weight=1.5),
+        style_kwds={"color": "black", "radius": 3, "weight": 1.5},
     )
     geopandas.GeoDataFrame(
         geometry=geopandas.points_from_xy(
@@ -378,18 +382,18 @@ def route_webmap(
     return m
 
 
-def _to_dict(input, indices=None):
+def _to_dict(values, indices=None):
     """
     construct a dictionary from an iterable for use in networkx updates
     """
-    if isinstance(input, dict):
-        return input
+    if isinstance(values, dict):
+        return values
     if indices is None:
-        indices = range(len(input))
+        indices = range(len(values))
     try:
-        return input.to_dict()
+        return values.to_dict()
     except AttributeError:
-        return dict(zip(indices, input))
+        return dict(zip(indices, values, strict=False))
 
 
 def restrict_by_zone(
@@ -414,14 +418,14 @@ def restrict_by_zone(
         restrictions.index.astype(int)
         last_index = restrictions.index.max()
         distances[:, :, last_index]
-    except (ValueError, IndexError):
+    except (ValueError, IndexError) as err:
         raise ValueError(
             "the restrictions dataframe must be indexed by the integer"
             " the restricted truck. So, if truck type 2 cannot go into"
             " restriction zone 7, then the seventh row of `restrictions`"
             " must have index 2, and distances[2] should be the cost/distance"
             " matrix for that truck type."
-        )
+        ) from err
     if penalty_value is None:
         # works for any number of distance matrices
         penalty_value = numpy.sum(distances)

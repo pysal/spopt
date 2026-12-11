@@ -33,8 +33,8 @@ def test_lastmile_route():
             "n_truck",
         ],
     )
-    DATA_DIR = Path(__file__).resolve().parent / "data"
-    gdf = gpd.read_file(DATA_DIR / "dublin-pubs.geojson")
+    data_dir = Path(__file__).resolve().parent / "data"
+    gdf = gpd.read_file(data_dir / "dublin-pubs.geojson")
     clients = gdf.iloc[1:, :].reset_index(drop=True)
     clients = clients.set_index(clients.osmid.astype(str))
     depot = gdf.iloc[0, :]
@@ -72,11 +72,7 @@ def test_lastmile_route():
     pyvrp_version = pkg_version("pyvrp")
     print("pyvrp version string:", pyvrp_version)
 
-    if pyvrp_version == "0.13.2":
-        # Baseline for Python 3.14 / PyVRP 0.13.2
-        expected_solution = 53_541_709
-    else:
-        # Baseline for older PyVRP versions
-        expected_solution = 174_502_935
+    # Baselines for PyVRP 0.13.2 and for older PyVRP versions
+    expected_solution = 53_541_709 if pyvrp_version == "0.13.2" else 174_502_935
 
     assert m.result_.cost() == pytest.approx(expected_solution, rel=0.01)

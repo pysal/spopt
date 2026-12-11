@@ -39,7 +39,7 @@ def build_specific_route(waypoints, return_durations=True, routing=None, **kwarg
     leg_duration : numpy.array
         An array of the durations on each leg of the route.
     """
-    engine = routing if routing is not None else kwargs.get("routing", None)
+    engine = routing if routing is not None else kwargs.get("routing")
 
     if isinstance(engine, OSRM):
         directions = engine.directions(
@@ -86,18 +86,25 @@ def build_specific_route(waypoints, return_durations=True, routing=None, **kwarg
 
 def build_route_table(demand_sites, candidate_depots, cost="distance", **kwargs):
     """
-    parameters:
-    demand_sites = a list of coordinates pairs for clients. The coordinates are also expected
-    as a list, e.g.: [[-6.2288162, 53.365756], [-6.2652379, 53.330686]]
+    Build distance and duration matrices between depots and clients.
 
-    candidate_depots = a list of coordinate pairs for depot(s).The coordinates are also expected
-    as a list, e.g.: [[-6.2288162, 53.365756]
+    Parameters
+    ----------
+    demand_sites : list
+        A list of coordinate pairs for clients, each also a list,
+        e.g.: [[-6.2288162, 53.365756], [-6.2652379, 53.330686]].
+    candidate_depots : list
+        A list of coordinate pairs for depot(s), each also a list,
+        e.g.: [[-6.2288162, 53.365756]].
+    cost : str
+        Which matrices to request from the routing engine: "distance",
+        "duration" or "both". Default is "distance".
 
-    returns tuple (distance_matrix, duration_matrix)
-
-
+    Returns
+    -------
+    tuple of (distance_matrix, duration_matrix)
     """
-    engine = kwargs.get("routing", None)
+    engine = kwargs.get("routing")
     routing_kws = kwargs.get("routing_kws", {})
 
     candidate_series = pandas.Series([tuple(coord) for coord in candidate_depots])

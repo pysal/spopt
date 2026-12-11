@@ -12,13 +12,15 @@ class SpecificationError(Exception):
 
 
 _MAX_INT = numpy.iinfo(numpy.int64).max
+_DEFAULT_DEPOT_OPEN = pandas.Timestamp("2030-01-02 07:45:00")
+_DEFAULT_MAX_DURATION = pandas.Timedelta(hours=8)
 
 
 class LastMile:
     def __init__(
         self,
         depot_location=None,
-        depot_open=pandas.to_datetime("2030-01-02 07:45:00"),
+        depot_open=_DEFAULT_DEPOT_OPEN,
         depot_close=None,
         depot_name=None,
         cost_unit=1e-4,
@@ -56,8 +58,10 @@ class LastMile:
         time_windows=None,
         fixed_cost=None,
         cost_per_meter=None,
-        cost_per_minute=None,  # needs to change based on the router. silently ignore if none is passed
-        max_duration=pandas.Timedelta(hours=8, minutes=00),
+        # cost_per_minute needs to change based on the router.
+        # silently ignore if none is passed
+        cost_per_minute=None,
+        max_duration=_DEFAULT_MAX_DURATION,
         max_distance=None,
     ):
         """
@@ -109,23 +113,20 @@ class LastMile:
             )
         depot_ints = utils.integralize_time_windows(time_windows)
         if name is None:
-            if hasattr(self, "trucks_"):
-                name = str(len(self.trucks_) + 1)
-            else:
-                name = "0"
+            name = str(len(self.trucks_) + 1) if hasattr(self, "trucks_") else "0"
         shift_minutes = int(max_duration.total_seconds() / 60)
 
-        common_kwargs = dict(
-            name=str(name),
-            num_available=int(n_truck),
-            capacity=int(capacity / self.demand_unit_),
-            fixed_cost=int(fixed_cost / self.cost_unit),
-            tw_early=depot_ints[0, 0],
-            tw_late=depot_ints[0, 1],
-            max_distance=max_distance if max_distance is not None else _MAX_INT,
-            unit_distance_cost=int(cost_per_meter / self.cost_unit),
-            unit_duration_cost=int(cost_per_minute / self.cost_unit),
-        )
+        common_kwargs = {
+            "name": str(name),
+            "num_available": int(n_truck),
+            "capacity": int(capacity / self.demand_unit_),
+            "fixed_cost": int(fixed_cost / self.cost_unit),
+            "tw_early": depot_ints[0, 0],
+            "tw_late": depot_ints[0, 1],
+            "max_distance": max_distance if max_distance is not None else _MAX_INT,
+            "unit_distance_cost": int(cost_per_meter / self.cost_unit),
+            "unit_duration_cost": int(cost_per_minute / self.cost_unit),
+        }
 
         try:
             # Newer PyVRP (0.12+): uses shift_duration
@@ -203,7 +204,7 @@ class LastMile:
         )
         for name, row in truck_frame.loc[:, keep_cols].iterrows():
             truck_spec = row.to_dict()
-            if "name" not in truck_spec.keys():
+            if "name" not in truck_spec:
                 truck_spec["name"] = name
             self.add_truck_type(**truck_spec)
         return self
@@ -227,16 +228,20 @@ class LastMile:
         delivery  :   numpy.ndarray
             the demand values used to calculate load to be delivered to clients
         pickup  :   numpy.ndarray
-            the demand values used to calculate load to be picked up from clients along a route
+            the demand values used to calculate load to be picked up from clients
+            along a route
         time_windows    :   pandas.DataFrame
-            open and close windows for each client. If every client has an open and a close, then
-            this dataframe should have two columns. If some clients have two open periods,
-            then this dataframe should have four columns, with open and close times interleaved.
+            open and close windows for each client. If every client has an open
+            and a close, then this dataframe should have two columns. If some
+            clients have two open periods, then this dataframe should have four
+            columns, with open and close times interleaved.
         names   :   numpy.ndarray
-            names to use for each client. this should serve as a unique ID for the client.
+            names to use for each client. this should serve as a unique ID for
+            the client.
         service_times   :   numpy.ndarray
-            the amount of time it takes to service the client, either as a string that is passed
-            directly to pandas.to_timedelta() or an existing iterable of timedelta objects.
+            the amount of time it takes to service the client, either as a
+            string that is passed directly to pandas.to_timedelta() or an
+            existing iterable of timedelta objects.
 
         Returns
         -------
@@ -296,10 +301,7 @@ class LastMile:
             pickup = pickup_ints.iloc[i].item()
             service_duration = service_timeblocks[i].item()
             tws = time_ints[i]
-            if len(tws) == 2:
-                lunchbreak = False
-            else:
-                lunchbreak = tws[1] > tws[2]
+            lunchbreak = False if len(tws) == 2 else tws[1] > tws[2]
             if not lunchbreak:  # no lunchbreak
                 client_ = self.model.add_client(
                     x=x,
@@ -339,14 +341,21 @@ class LastMile:
                     group=cg_,
                 )
                 clients.extend([c1, c2])
-        timedict = dict(open_1=time_windows.iloc[:, 0], close_1=time_windows.iloc[:, 1])
+        timedict = {
+            "open_1": time_windows.iloc[:, 0],
+            "close_1": time_windows.iloc[:, 1],
+        }
         if time_windows.shape[1] == 4:
             timedict.update(
-                dict(open_2=time_windows.iloc[:, 2], close_2=time_windows.iloc[:, 3])
+                {"open_2": time_windows.iloc[:, 2], "close_2": time_windows.iloc[:, 3]}
             )
         self.clients_ = geopandas.GeoDataFrame(
             pandas.DataFrame.from_dict(
-                dict(delivery=delivery, pickup=pickup, service_time=service_times)
+                {
+                    "delivery": delivery,
+                    "pickup": pickup,
+                    "service_time": service_times,
+                }
             ).assign(**timedict),
             index=names,
             geometry=locations.geometry,
@@ -377,20 +386,22 @@ class LastMile:
 
         routing_kws   :   dict
             Keyword arguments that are passed to the provided routingpy service.
-            Example usage is to pass the baseurl where the OSRM backend docker container is running e.g.:
-            `routing={"base_url": "http://localhost:5000"}`.
+            Example usage is to pass the baseurl where the OSRM backend docker
+            container is running e.g.:
+            `routing_kws={"base_url": "http://localhost:5000"}`.
             Other services require different keywords - see the routingpy documentation:
             https://github.com/mthh/routingpy/tree/master
 
 
         Returns
         -------
-        This LastMile() object, having added the results object to self.result_, as well
-        as the routes and stops found to routes_ and stops_, respectively
+        This LastMile() object, having added the results object to self.result_,
+        as well as the routes and stops found to routes_ and stops_, respectively
 
         Notes
-
-        other arguments and keyword arguments are passed directly to the pyvrp.Model.solve() method
+        -----
+        Other arguments and keyword arguments are passed directly to the
+        pyvrp.Model.solve() method.
         """
         if stop is None:
             stop = pyvrp.stop.NoImprovement(1_000_000)
@@ -448,7 +459,7 @@ class LastMile:
             "route_name",
             m=m,
             legend=False,
-            style_kwds=dict(color="black", radius=3, weight=1.5),
+            style_kwds={"color": "black", "radius": 3, "weight": 1.5},
         )
         geopandas.GeoDataFrame(
             geometry=geopandas.points_from_xy(
@@ -516,8 +527,8 @@ class LastMile:
                 columns=[self.depot_name] + self.clients_.index.tolist(),
             )
 
-        for source_ix, source in enumerate(self.model.locations):
-            for sink_ix, sink in enumerate(self.model.locations):
+        for source in self.model.locations:
+            for sink in self.model.locations:
                 self.model.add_edge(
                     source,
                     sink,
