@@ -356,7 +356,7 @@ class LastMile:
 
     def solve(
         self,
-        stop=pyvrp.stop.NoImprovement(1e6),
+        stop=None,
         routing=None,
         routing_kws={},
         *args,
@@ -369,7 +369,8 @@ class LastMile:
         ----------
         stop    :   pyvrp.stop.StoppingCriterion
             A stopping rule that governs when the simulation will be ended.
-            Set to terminate solving after one million iterations with no improvement.
+            By default, solving terminates after one million iterations with no
+            improvement.
 
         routing   :   routingpy.routers
             One of several routing API clients provided by the routingpy package.
@@ -391,6 +392,8 @@ class LastMile:
 
         other arguments and keyword arguments are passed directly to the pyvrp.Model.solve() method
         """
+        if stop is None:
+            stop = pyvrp.stop.NoImprovement(1_000_000)
         self.routing_ = None
         self.routing_kws_ = {}
 
