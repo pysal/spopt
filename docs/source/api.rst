@@ -41,3 +41,13 @@ Exact solution approaches to facility location modeling problems.
     locate.PCenter
     locate.PDispersion
     locate.FRLM
+
+Route Methods
+-------------
+
+Heuristic approaches to vehicle routing problems.
+
+.. autosummary::
+   :toctree: generated/
+
+    route.VRP

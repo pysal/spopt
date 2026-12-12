@@ -27,6 +27,9 @@ dependencies:
     - numpy
     - pandas
     - pulp<4
+    - pyvrp==0.13.2 # for route
+    - routingpy # for route
+    - randomname # for route
     - scikit-learn
     - scipy
     - shapely

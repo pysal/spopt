@@ -72,6 +72,8 @@ docs = [
     "matplotlib>=3.8",
     "matplotlib-scalebar",
     "osmnx>=2",
+    "pyvrp>=0.11.3,<0.14",
+    "randomname",
     "routingpy",
     "seaborn",
     "watermark",
@@ -79,6 +81,11 @@ docs = [
 sa3 = [
     "fast_hdbscan>=0.2.2",
     "numba",
+]
+route = [
+    "pyvrp>=0.11.3,<0.14",
+    "randomname",
+    "routingpy",
 ]
 
 [tool.setuptools.packages.find]

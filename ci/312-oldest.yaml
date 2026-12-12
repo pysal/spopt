@@ -29,3 +29,6 @@ dependencies:
   - pip
   - pip:
     - pulp==3.2
+    - pyvrp==0.11.3 # for route
+    - routingpy # for route
+    - randomname # for route
