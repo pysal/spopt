@@ -1386,14 +1386,14 @@ v_h &amp; = \text{1 if all facilities in combination } h \text{ are open, 0 othe
 </div>
 </div>
 <div class="cell_output docutils container">
-<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><code>geopandas : 1.2.0
+<div class="output stream highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><code>geopandas : 1.2.1
 libpysal  : 4.15.1
 matplotlib: 3.11.2
 numpy     : 2.5.5
-pandas    : 3.1.1
+pandas    : 3.1.2
 pulp      : 3.3.2
 scipy     : 1.18.1
-spopt     : 0.8.1.dev3+g1ba7586da
+spopt     : 0.8.1.dev5+g099cfb1ce
 </code></pre></div>
 </div>
 </div>
@@ -1774,7 +1774,7 @@ spopt     : 0.8.1.dev3+g1ba7586da
  'solution': {'status': 'Heuristic',
   'objective_value': np.float64(529.0),
   'selected_facilities': [62],
-  'solution_time': 0.02},
+  'solution_time': 0.01},
  'solver_statistics': {},
  'coverage_statistics': {'flow_breakdown': {(np.int64(51),
     np.int64(92)): {'flow_volume': np.int64(24), 'covered_proportion': 0.0, 'covered_volume': np.float64(0.0)},
@@ -2256,27 +2256,27 @@ g_{qhk} &amp; \text{Average number of times a vehicle traveling on path } q \tex
 </div>
 <div class="cell_output docutils container">
 <div class="output stderr highlight-myst-ansi notranslate"><div class="highlight"><pre><span></span><code>Generating combinations:   0%|          | 0/20 [00:00&lt;?, ?it/s]
-Generating combinations:   5%|▌         | 1/20 [00:00&lt;00:08,  2.29it/s]
-Generating combinations:  10%|█         | 2/20 [00:00&lt;00:07,  2.26it/s]
-Generating combinations:  15%|█▌        | 3/20 [00:01&lt;00:07,  2.28it/s]
-Generating combinations:  20%|██        | 4/20 [00:01&lt;00:07,  2.27it/s]
-Generating combinations:  25%|██▌       | 5/20 [00:02&lt;00:06,  2.27it/s]
-Generating combinations:  30%|███       | 6/20 [00:02&lt;00:06,  2.27it/s]
-Generating combinations:  35%|███▌      | 7/20 [00:03&lt;00:05,  2.27it/s]
-Generating combinations:  40%|████      | 8/20 [00:03&lt;00:05,  2.28it/s]
-Generating combinations:  45%|████▌     | 9/20 [00:03&lt;00:04,  2.25it/s]
-Generating combinations:  50%|█████     | 10/20 [00:04&lt;00:04,  2.25it/s]
-Generating combinations:  55%|█████▌    | 11/20 [00:04&lt;00:04,  2.25it/s]
-Generating combinations:  60%|██████    | 12/20 [00:05&lt;00:03,  2.25it/s]
-Generating combinations:  65%|██████▌   | 13/20 [00:05&lt;00:03,  2.25it/s]
-Generating combinations:  70%|███████   | 14/20 [00:06&lt;00:02,  2.26it/s]
-Generating combinations:  75%|███████▌  | 15/20 [00:06&lt;00:02,  2.27it/s]
-Generating combinations:  80%|████████  | 16/20 [00:07&lt;00:01,  2.27it/s]
-Generating combinations:  85%|████████▌ | 17/20 [00:07&lt;00:01,  2.28it/s]
-Generating combinations:  90%|█████████ | 18/20 [00:07&lt;00:00,  2.28it/s]
-Generating combinations:  95%|█████████▌| 19/20 [00:08&lt;00:00,  2.28it/s]
-Generating combinations: 100%|██████████| 20/20 [00:08&lt;00:00,  2.27it/s]
-Generating combinations: 100%|██████████| 20/20 [00:08&lt;00:00,  2.27it/s]
+Generating combinations:   5%|▌         | 1/20 [00:00&lt;00:06,  2.77it/s]
+Generating combinations:  10%|█         | 2/20 [00:00&lt;00:06,  2.78it/s]
+Generating combinations:  15%|█▌        | 3/20 [00:01&lt;00:06,  2.79it/s]
+Generating combinations:  20%|██        | 4/20 [00:01&lt;00:05,  2.79it/s]
+Generating combinations:  25%|██▌       | 5/20 [00:01&lt;00:05,  2.78it/s]
+Generating combinations:  30%|███       | 6/20 [00:02&lt;00:05,  2.79it/s]
+Generating combinations:  35%|███▌      | 7/20 [00:02&lt;00:04,  2.78it/s]
+Generating combinations:  40%|████      | 8/20 [00:02&lt;00:04,  2.79it/s]
+Generating combinations:  45%|████▌     | 9/20 [00:03&lt;00:03,  2.79it/s]
+Generating combinations:  50%|█████     | 10/20 [00:03&lt;00:03,  2.78it/s]
+Generating combinations:  55%|█████▌    | 11/20 [00:03&lt;00:03,  2.79it/s]
+Generating combinations:  60%|██████    | 12/20 [00:04&lt;00:02,  2.78it/s]
+Generating combinations:  65%|██████▌   | 13/20 [00:04&lt;00:02,  2.79it/s]
+Generating combinations:  70%|███████   | 14/20 [00:05&lt;00:02,  2.79it/s]
+Generating combinations:  75%|███████▌  | 15/20 [00:05&lt;00:01,  2.80it/s]
+Generating combinations:  80%|████████  | 16/20 [00:05&lt;00:01,  2.80it/s]
+Generating combinations:  85%|████████▌ | 17/20 [00:06&lt;00:01,  2.81it/s]
+Generating combinations:  90%|█████████ | 18/20 [00:06&lt;00:00,  2.81it/s]
+Generating combinations:  95%|█████████▌| 19/20 [00:06&lt;00:00,  2.80it/s]
+Generating combinations: 100%|██████████| 20/20 [00:07&lt;00:00,  2.80it/s]
+Generating combinations: 100%|██████████| 20/20 [00:07&lt;00:00,  2.79it/s]
 </code></pre></div>
 </div>
 </div>
@@ -2310,7 +2310,7 @@ Generating combinations: 100%|██████████| 20/20 [00:08&lt;00
  'solution': {'status': 'Heuristic',
   'objective_value': np.float64(2542.0),
   'selected_facilities': [0, 3, 7, 8, 31],
-  'solution_time': 2.2},
+  'solution_time': 1.18},
  'solver_statistics': {},
  'coverage_statistics': {'flow_breakdown': {(np.int64(6),
     np.int64(19)): {'flow_volume': np.int64(102), 'covered_proportion': 1.0, 'covered_volume': np.float64(102.0)},
