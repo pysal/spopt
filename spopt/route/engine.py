@@ -15,16 +15,13 @@ def build_specific_route(waypoints, return_durations=True, routing=None, **kwarg
     """
     Parameters
     ----------
-
     waypoints : list, required
          A list of coordinate pairs between which to path a vehicular route.
          The coordinates are also expected as a list.
          e.g.: [[-6.2288162, 53.365756], [-6.2652379, 53.330686]].
-
     return_durations : boolean, required
          Set to ``True`` to return durations for each leg.
          Default is ``True``.
-
     routing : dictionary, optional
         Specifies which engine and associated parameters to utilize for the request.
         Supported engines:
@@ -32,10 +29,8 @@ def build_specific_route(waypoints, return_durations=True, routing=None, **kwarg
 
     Returns
     -------
-
     route_shape : geometry
         A linestring reflecting the shortest path between the inputed waypoints.
-
     leg_duration : numpy.array
         An array of the durations on each leg of the route.
     """

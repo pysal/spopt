@@ -28,8 +28,8 @@ class VRP:
         """
         Initialize a vehicle routing problem.
 
-        Arguments
-        ---------
+        Parameters
+        ----------
         depot_location  :   tuple
             longitude and latitude of depot for whom routes must be drawn.
         depot_open  :   pandas.Datetime

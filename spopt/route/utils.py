@@ -18,7 +18,8 @@ def integralize_time_windows(windows, freq=_ONE_MINUTE):
     """
     Convert time windows to a count of time units since midnight.
 
-    Arguments
+    Parameters
+    ----------
     ---------
     windows :   pandas.DataFrame
         a dataframe containing the time windows
@@ -59,8 +60,8 @@ def integralize_lonlat(lonlat, offset=True):
     """
     Convert the lonlat values to integer meters relative to a UTM projection.
 
-    Arguments
-    ---------
+    Parameters
+    ----------
     lonlat  :   numpy.ndarray or geopandas.GeoSeries/geopandas.GeoDataFrame
         input geometries or coordinate values to convert to integer positions
     offset  : bool
@@ -106,8 +107,8 @@ def integralize_demand(demands, unit=None):
     integralize(demands, unit) * unit will always be at least as big as
     demands themselves, and may be larger by at most "unit"
 
-    Arguments
-    ---------
+    Parameters
+    ----------
     demands : numpy.ndarray
         demands used in the problem that must be integralized to a count.
     unit  :   float
@@ -125,8 +126,8 @@ def routes_and_stops(
     Calculate route geometries and stop etas/waypoint numbers from an input
     solution.
 
-    Arguments
-    ---------
+    Parameters
+    ----------
     solution    :   pyvrp.Solution
         routing solution from running the pyvrp solver that describes the
         best available routes to satisfy the constraints and specifications
@@ -316,8 +317,8 @@ def route_webmap(
     """
     Create a webmap from input data.
 
-    Arguments
-    ---------
+    Parameters
+    ----------
     solution    :   pyvrp.Solution
         routing solution from running the pyvrp solver that describes the
         best available routes to satisfy the constraints and specifications
