@@ -34,3 +34,23 @@ class TestSpenc:
         model.solve()
 
         numpy.testing.assert_equal(model.labels_, self.non_default_mexico)
+
+    def test_spenc_hierarchical(self):
+        # Regression test for gh-541: the hierarchical assignment path passed
+        # an unsupported floor argument to _make_hierarchical_cut, and a fit
+        # left n_clusters at 2 instead of the value the user asked for.
+        self.mexico["count"] = 1
+        n_clusters = 4
+        model = Spenc(
+            self.mexico,
+            self.w_mexico,
+            self.default_attrs_mexico,
+            random_state=RANDOM_STATE,
+            gamma=0,
+            n_clusters=n_clusters,
+            assign_labels="hierarchical",
+        )
+        model.solve()
+
+        assert model.n_clusters == n_clusters
+    assert len(numpy.unique(model.labels_)) > 1
