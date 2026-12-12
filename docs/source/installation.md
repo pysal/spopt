@@ -41,3 +41,16 @@ You can also [fork](https://help.github.com/articles/fork-a-repo/ ) the
 fork. By making changes to your local clone and submitting a pull request to
 [`pysal/spopt`](https://github.com/pysal/spopt), you can contribute to spopt
 development.
+
+## Optimization solvers (`PuLP` / `CBC`)
+
+`spopt.locate` uses `PuLP` to build its models and defaults to CBC solver(`pulp.PULP_CBC_CMD()`)
+
+`pip install spopt` installs `PuLP` with its bundled `CBC` executable (`pulp.PULP_CBC_CMD()`), whereas `pulp.COIN_CMD()` expects a standalone system-wide `cbc` installation. 
+ On Apple Silicon Macs this throws an `OSError: [Errno 86] Bad CPU type in executable` 
+
+* **Install `cbc` via your system package manager**
+  * **macOS (Homebrew):** `brew install cbc`
+  Then pass model.solve(pulp.COIN_CMD()) 
+
+
