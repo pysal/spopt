@@ -421,7 +421,6 @@ class SPENC(clust.SpectralClustering):
                 current_affinity,
                 grid_resolution,
                 cut_method=cut_method,
-                floor=floor,
             )
             left_cut = this_cut.copy()
             left_cut[left_cut] *= new_cut
@@ -450,6 +449,7 @@ class SPENC(clust.SpectralClustering):
             unassigned = labels == -1
             should_assign = unassigned & k
             labels[should_assign] = i
+        self.n_clusters = threshold
         return LabelEncoder().fit_transform(labels)
 
     def _make_hierarchical_cut(
