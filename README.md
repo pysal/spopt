@@ -127,8 +127,6 @@ You may also install the latest stable spopt via conda-forge channel by running:
 $ conda install --channel conda-forge spopt
 ```
 
-> **Note:** Installing via `conda` / `mamba` (`conda-forge`) is strongly recommended over `pip` so that native optimization solver dependencies (`PuLP` and `COIN-OR CBC`) are configured automatically. See the [Installation Guide](https://pysal.org/spopt/installation.html) for solver setup and troubleshooting details.
-
 ## Related packages
 
 * Region
