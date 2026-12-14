@@ -20,7 +20,6 @@ def integralize_time_windows(windows, freq=_ONE_MINUTE):
 
     Parameters
     ----------
-    ---------
     windows :   pandas.DataFrame
         a dataframe containing the time windows
     freq    :   pandas.TimeDelta
