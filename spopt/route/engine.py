@@ -2,13 +2,12 @@ import warnings
 
 import numpy
 import pandas
+import requests
 import shapely
 from routingpy import OSRM, Valhalla
 from sklearn import metrics
 
 EARTH_RADIUS_M = 6_371_000
-# assumed travel speed for haversine leg durations (36 km/h)
-ASSUMED_SPEED_M_PER_S = 10
 
 
 def build_specific_route(waypoints, return_durations=True, routing=None, **kwargs):
@@ -35,35 +34,31 @@ def build_specific_route(waypoints, return_durations=True, routing=None, **kwarg
         An array of the durations on each leg of the route.
     """
     engine = routing if routing is not None else kwargs.get("routing")
+    try:
+        if isinstance(engine, OSRM):
+            directions = engine.directions(
+                locations=waypoints, geometries="geojson", annotations=True
+            )
 
-    if isinstance(engine, OSRM):
-        directions = engine.directions(
-            locations=waypoints, geometries="geojson", annotations=True
+        elif isinstance(engine, Valhalla):
+            profile = kwargs.get("profile")
+            directions = engine.directions(
+                locations=waypoints,
+                geometries="geojson",
+                annotations=True,
+                profile=profile,
+            )
+    except requests.exceptions.ConnectionError as err:
+        warnings.warn(
+            f"Could not reach the routing engine ({err}),"
+            " so drawing the route as straight lines between stops.",
+            stacklevel=2,
         )
-
-    elif isinstance(engine, Valhalla):
-        profile = kwargs.get("profile")
-        directions = engine.directions(
-            locations=waypoints, geometries="geojson", annotations=True, profile=profile
-        )
-
-    elif engine is None:
+        return build_specific_route(waypoints, return_durations=return_durations)
+    if engine is None:
         route_shape = shapely.LineString(waypoints)
-        prep_points = numpy.fliplr(numpy.deg2rad(numpy.array(waypoints, dtype=float)))
-        leg_durations = numpy.array(
-            [
-                (
-                    metrics.pairwise.haversine_distances(
-                        [prep_points[i]], [prep_points[i + 1]]
-                    )
-                    * EARTH_RADIUS_M
-                    / ASSUMED_SPEED_M_PER_S
-                )
-                for i in range(len(prep_points) - 1)
-            ]
-        )
-
-    else:
+        leg_durations = numpy.zeros(len(waypoints) - 1)
+    elif not isinstance(engine, (OSRM, Valhalla)):
         raise ValueError(f"Unsupported routing engine type: {type(engine)}")
 
     if isinstance(engine, (OSRM, Valhalla)):
@@ -142,19 +137,26 @@ def build_route_table(demand_sites, candidate_depots, cost="distance", **kwargs)
             annotations = ["distance", "duration"]
         else:
             raise ValueError(f"Unsupported cost type '{cost}'")
+        try:
+            if isinstance(engine, OSRM):
+                result = engine.matrix(
+                    locations=all_points,
+                    annotations=annotations,
+                )
 
-        if isinstance(engine, OSRM):
-            result = engine.matrix(
-                locations=all_points,
-                annotations=annotations,
+            elif isinstance(engine, Valhalla):
+                profile = routing_kws.get("profile")
+                print(f"routing profile: {profile}")
+                result = engine.matrix(
+                    locations=all_points, annotations=annotations, profile=profile
+                )
+        except requests.exceptions.ConnectionError as err:
+            warnings.warn(
+                f"Could not reach routing engine ({err}),"
+                " so using haversine distances with duration zero.",
+                stacklevel=2,
             )
-
-        elif isinstance(engine, Valhalla):
-            profile = routing_kws.get("profile")
-            print(f"routing profile: {profile}")
-            result = engine.matrix(
-                locations=all_points, annotations=annotations, profile=profile
-            )
+            return build_route_table(demand_sites, candidate_depots, cost=cost)
 
         # Parse outputs
         distances = (
