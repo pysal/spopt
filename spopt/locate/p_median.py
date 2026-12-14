@@ -277,8 +277,9 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
                     )
                 else:
                     raise SpecificationError(
-                        "Problem is infeasible. The predefined facilities can't be "
-                        "fulfilled, because their capacity is larger than the total "
+                        "Problem is infeasible. The predefined facilities can't "
+                        "all be filled, because their combined capacity "
+                        f"{sum_predefined_fac_cap} is larger than the total "
                         f"demand {weights.sum()}."
                     )
             elif fulfill_predefined_fac and facility_capacities is None:
