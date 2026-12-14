@@ -41,6 +41,7 @@ Exact solution approaches to facility location modeling problems.
     locate.PCenter
     locate.PDispersion
     locate.FRLM
+    locate.ScenarioManager
 
 Route Methods
 -------------
