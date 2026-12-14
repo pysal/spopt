@@ -134,8 +134,10 @@ class SpanningForest:
 
         super_verbose = self.verbose > 1
         start_W = time.time()
-        dissim = W.multiply(attribute_kernel)
-        dissim.eliminate_zeros()
+        dissim = W.multiply(attribute_kernel).astype(float, copy=False)
+        # SciPy drops zero-weight edges from the spanning tree. Keep neighbors
+        # with identical attributes connected without changing positive distances.
+        dissim.data[dissim.data == 0] = np.finfo(float).smallest_subnormal
         end_W = time.time() - start_W
 
         if super_verbose:
