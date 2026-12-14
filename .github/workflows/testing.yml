@@ -106,6 +106,6 @@ jobs:
           --color yes \
           --cov spopt \
           --cov-report term-missing \
-          --cov-report xml .
+          --cov-report xml
       - name: codecov
         uses: codecov/codecov-action@v7
