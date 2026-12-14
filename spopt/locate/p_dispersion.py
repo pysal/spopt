@@ -83,9 +83,9 @@ class PDispersion(LocateSolver):
     @classmethod
     def from_cost_matrix(
         cls,
-        cost_matrix: np.array,
+        cost_matrix: np.ndarray,
         p_facilities: int,
-        predefined_facilities_arr: np.array = None,
+        predefined_facilities_arr: np.ndarray = None,
         name: str = "p-dispersion",
     ):
         """
@@ -94,7 +94,7 @@ class PDispersion(LocateSolver):
         Parameters
         ----------
 
-        cost_matrix : np.array
+        cost_matrix : np.ndarray
             A cost matrix in the form of a 2D array between origins and destinations.
         p_facilities : int
             The number of facilities to be located.
