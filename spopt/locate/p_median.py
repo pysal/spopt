@@ -15,6 +15,7 @@ from .base import (
     LocateSolver,
     MeanDistanceMixin,
     SpecificationError,
+    predefined_facility_indices,
 )
 
 
@@ -155,10 +156,10 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         p_facilities : int
             The number of facilities to be located.
         predefined_facilities_arr : numpy.array (default None)
-            A binary 1D array of service facilities that must appear in the
-            solution. For example, consider 3 facilites ``['A', 'B', 'C']``.
-            If facility ``'B'`` must be in the model solution, then the passed
-            in array should be ``[0, 1, 0]``.
+            The service facilities that must appear in the solution, either
+            as a boolean mask or as integer indices. For example, consider 3
+            facilites ``['A', 'B', 'C']``. If facility ``'B'`` must be in the
+            model solution, then pass ``[False, True, False]`` or ``[1]``.
         facility_capacities : numpy.array (default None)
             The capacity of each facility.
         fulfill_predefined_fac : bool (default False)
@@ -265,9 +266,10 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
         if predefined_facilities_arr is not None:
             if fulfill_predefined_fac and facility_capacities is not None:
-                sum_predefined_fac_cap = np.sum(
-                    facility_capacities[predefined_facilities_arr]
+                predefined = predefined_facility_indices(
+                    predefined_facilities_arr, cost_matrix.shape[1]
                 )
+                sum_predefined_fac_cap = np.sum(facility_capacities[predefined])
                 if sum_predefined_fac_cap <= weights.sum():
                     FacilityModelBuilder.add_predefined_facility_constraint(
                         p_median,
