@@ -1,8 +1,11 @@
+from unittest import mock
+
 import geopandas
 import libpysal
 import numpy
 
 from spopt.region import Spenc
+from spopt.region.spenclib import abstracts
 
 # Empirical tests
 RANDOM_STATE = 123456
@@ -34,3 +37,38 @@ class TestSpenc:
         model.solve()
 
         numpy.testing.assert_equal(model.labels_, self.non_default_mexico)
+
+    def test_spenc_kmeans_random_state(self):
+        labels = []
+        for global_seed in (0, 1, 2):
+            numpy.random.seed(global_seed)
+            model = Spenc(
+                self.mexico,
+                self.w_mexico,
+                self.default_attrs_mexico,
+                random_state=RANDOM_STATE,
+                n_clusters=5,
+                assign_labels="kmeans",
+            )
+            model.solve()
+            labels.append(model.labels_)
+
+        numpy.testing.assert_equal(labels[0], labels[1])
+        numpy.testing.assert_equal(labels[0], labels[2])
+
+    def test_spenc_kmeans_n_init(self):
+        model = Spenc(
+            self.mexico,
+            self.w_mexico,
+            self.default_attrs_mexico,
+            random_state=RANDOM_STATE,
+            n_clusters=5,
+            n_init=3,
+            assign_labels="kmeans",
+        )
+        with mock.patch.object(
+            abstracts.clust, "KMeans", wraps=abstracts.clust.KMeans
+        ) as kmeans:
+            model.solve()
+
+        assert kmeans.call_args.kwargs["n_init"] == 3

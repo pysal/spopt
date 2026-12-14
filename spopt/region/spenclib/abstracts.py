@@ -311,7 +311,13 @@ class SPENC(clust.SpectralClustering):
 
         if self.assign_labels == "kmeans":
             self.labels_ = (
-                clust.KMeans(n_clusters=self.n_clusters).fit(self.embedding_).labels_
+                clust.KMeans(
+                    n_clusters=self.n_clusters,
+                    n_init=self.n_init,
+                    random_state=random_state,
+                )
+                .fit(self.embedding_)
+                .labels_
             )
         else:
             self.labels_ = _discretize(self.embedding_, random_state=random_state)
