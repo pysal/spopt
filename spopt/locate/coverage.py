@@ -13,6 +13,7 @@ from .base import (
     CoveragePercentageMixin,
     FacilityModelBuilder,
     LocateSolver,
+    is_chosen,
 )
 
 
@@ -501,7 +502,7 @@ class LSCP(LocateSolver, BaseOutputMixin):
 
         for j in range(len_fac_vars):
             array_cli = []
-            if fac_vars[j].value() > 0:
+            if is_chosen(fac_vars[j]):
                 for i in range(self.aij.shape[0]):
                     if self.aij[i, j] > 0:
                         array_cli.append(i)
@@ -950,7 +951,7 @@ class LSCPB(LocateSolver, BaseOutputMixin, BackupPercentageMixinMixin):
 
         for j in range(len_fac_vars):
             array_cli = []
-            if fac_vars[j].value() > 0:
+            if is_chosen(fac_vars[j]):
                 for i in range(self.aij.shape[0]):
                     if self.aij[i, j] > 0:
                         array_cli.append(i)
@@ -1413,9 +1414,9 @@ class MCLP(LocateSolver, BaseOutputMixin, CoveragePercentageMixin):
 
         for j in range(len_fac_vars):
             array_cli = []
-            if fac_vars[j].value() > 0:
+            if is_chosen(fac_vars[j]):
                 for i in range(self.aij.shape[0]):
-                    if cli_vars[i].value() > 0 and self.aij[i, j] > 0:
+                    if is_chosen(cli_vars[i]) and self.aij[i, j] > 0:
                         array_cli.append(i)
 
             self.fac2cli.append(array_cli)
