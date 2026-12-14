@@ -1,0 +1,22 @@
+﻿spopt.route.VRP
+===============
+
+.. currentmodule:: spopt.route
+
+.. autoclass:: VRP
+
+   
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+   
+      ~VRP.add_clients
+      ~VRP.add_truck_type
+      ~VRP.add_trucks_from_frame
+      ~VRP.explore
+      ~VRP.solve
+      ~VRP.write_result
+   
+
+   
