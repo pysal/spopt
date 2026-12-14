@@ -73,3 +73,39 @@ jobs:
           --cov-report xml .
       - name: codecov
         uses: codecov/codecov-action@v7
+
+  osrm:
+    name: ubuntu-latest, ci/314-latest.yaml, osrm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash -l {0}
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v7
+      - name: setup micromamba
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: ci/314-latest.yaml
+          micromamba-version: latest
+      - name: cache osrm graph
+        uses: actions/cache@v6
+        with:
+          path: ci/osrm/build
+          key: osrm-${{ hashFiles('ci/osrm/dublin.osm.pbf', 'ci/osrm/serve.sh') }}
+      - name: serve osrm
+        run: ci/osrm/serve.sh 5000
+      - name: run route tests against osrm
+        env:
+          SPOPT_OSRM_URL: http://localhost:5000
+        run: |
+          pytest spopt/tests/test_route \
+          -v \
+          -r a \
+          --color yes \
+          --cov spopt \
+          --cov-report term-missing \
+          --cov-report xml
+      - name: codecov
+        uses: codecov/codecov-action@v7
