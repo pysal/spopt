@@ -131,6 +131,57 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
             "objective function",
         )
 
+    def set_weights(self, weights: np.ndarray) -> "PMedian":
+        """
+        Replace the weight (demand) of each client in a built model.
+
+        This changes the objective, and the demand in any capacity
+        constraints, without building the model again. So, it is a quick way
+        to solve the same model for many scenarios of demand.
+
+        Parameters
+        ----------
+
+        weights : numpy.ndarray
+            A 1D array with the new weight of each client.
+
+        Returns
+        -------
+
+        spopt.locate.p_median.PMedian
+
+        """
+        cli_vars = self.cli_assgn_vars
+        if isinstance(cli_vars, dict):
+            raise NotImplementedError(
+                "set_weights() is not available for KNearestPMedian, which "
+                "rebuilds its model from its weights every time it is solved."
+            )
+        weights = np.asarray(weights, dtype=float).reshape(-1)
+        n_cli, n_fac = self._cost_matrix.shape
+        if len(weights) != n_cli:
+            raise ValueError(
+                f"Expected a weight for each of the {n_cli} clients, "
+                f"not {len(weights)}."
+            )
+
+        self.aij = weights.reshape(n_cli, 1) * self._cost_matrix
+        self.ai_sum = weights.sum()
+        objective = pulp.lpSum(
+            self.aij[i, j] * cli_vars[i, j] for i in range(n_cli) for j in range(n_fac)
+        )
+        if getattr(self, "extra_capacity_vars", None) is not None:
+            objective += self.elastic_penalty * pulp.lpSum(self.extra_capacity_vars)
+        self.problem.setObjective(objective)
+        for j in range(n_fac):
+            for name in (f"capacity_{j}", f"fill_predefined_{j}"):
+                constraint = self.problem.constraints.get(name)
+                if constraint is None:
+                    continue
+                for i in range(n_cli):
+                    constraint.expr[cli_vars[i, j]] = weights[i]
+        return self
+
     @classmethod
     def from_cost_matrix(
         cls,
@@ -257,34 +308,27 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         aij = weights * cost_matrix
 
         p_median = PMedian(name, model, aij, weights_sum)
+        # set_weights() needs the costs without the weights
+        p_median._cost_matrix = cost_matrix
 
         FacilityModelBuilder.add_facility_integer_variable(p_median, r_fac, "y[{i}]")
         FacilityModelBuilder.add_client_assign_variable(
             p_median, r_cli, r_fac, "z[{i}_{j}]"
         )
 
+        needs_capacities = predefined_facilities_arr is not None
+        if needs_capacities and fulfill_predefined_fac and facility_capacities is None:
+            raise SpecificationError(
+                "Data on the capacity of the facility is missing, "
+                "so the model cannot be calculated."
+            )
         if predefined_facilities_arr is not None:
-            if fulfill_predefined_fac and facility_capacities is not None:
-                sum_predefined_fac_cap = np.sum(
-                    facility_capacities[predefined_facilities_arr]
-                )
-                if sum_predefined_fac_cap <= weights.sum():
-                    FacilityModelBuilder.add_predefined_facility_constraint(
-                        p_median,
-                        predefined_facilities_arr,
-                        weights,
-                        facility_capacities,
-                    )
-                else:
-                    raise SpecificationError(
-                        "Problem is infeasible. The predefined facilities can't be "
-                        "fulfilled, because their capacity is larger than the total "
-                        f"demand {weights.sum()}."
-                    )
-            elif fulfill_predefined_fac and facility_capacities is None:
-                raise SpecificationError(
-                    "Data on the capacity of the facility is missing, "
-                    "so the model cannot be calculated."
+            if fulfill_predefined_fac:
+                FacilityModelBuilder.add_predefined_facility_constraint(
+                    p_median,
+                    predefined_facilities_arr,
+                    weights,
+                    facility_capacities,
                 )
             else:
                 FacilityModelBuilder.add_predefined_facility_constraint(
@@ -292,15 +336,6 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
                 )
 
         if facility_capacities is not None:
-            sorted_capacities = np.sort(facility_capacities)
-            highest_possible_capacity = sorted_capacities[-p_facilities:].sum()
-            if highest_possible_capacity < weights.sum():
-                raise SpecificationError(
-                    "Problem is infeasible. The highest possible capacity "
-                    f"{highest_possible_capacity}, coming from the {p_facilities} "
-                    "sites with the highest capacity, is smaller than "
-                    f"the total demand {weights.sum()}."
-                )
             FacilityModelBuilder.add_facility_capacity_constraint(
                 p_median,
                 weights,
@@ -308,6 +343,14 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
                 range(len(weights)),
                 range(len(facility_capacities)),
             )
+
+        # what _presolve_validate() needs to look for problems that have no solution
+        p_median._check_inputs = {
+            "p_facilities": p_facilities,
+            "facility_capacities": facility_capacities,
+            "predefined": predefined_facilities_arr if fulfill_predefined_fac else None,
+        }
+
         p_median.__add_obj(r_cli, r_fac)
 
         FacilityModelBuilder.add_facility_constraint(p_median, p_facilities)
@@ -519,7 +562,55 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True):
+    def _presolve_validate(self) -> None:
+        """
+        Look for simple reasons that the model has no solution, before solving.
+
+        This compares the capacities given when the model was built with the
+        total demand. It raises ``SpecificationError`` when
+
+        - the ``p_facilities`` largest capacities can't hold the total demand;
+        - or, with ``fulfill_predefined_fac=True``, the predefined facilities
+          can't all be filled, because their combined capacity is larger than
+          the total demand.
+
+        If you change the model's constraints after building it, these
+        checks may no longer apply, so solve with ``check=False``.
+
+        """
+        inputs = getattr(self, "_check_inputs", None)
+        if inputs is None or inputs["facility_capacities"] is None:
+            return
+        capacities = np.asarray(inputs["facility_capacities"])
+        p_facilities = inputs["p_facilities"]
+        demand = self.ai_sum
+
+        if inputs["predefined"] is not None:
+            predefined_capacity = np.sum(capacities[inputs["predefined"]])
+            if predefined_capacity > demand:
+                raise SpecificationError(
+                    "Problem is infeasible. The predefined facilities can't be "
+                    "fulfilled, because their capacity is larger than the total "
+                    f"demand {demand}."
+                )
+
+        elastic = getattr(self, "extra_capacity_vars", None) is not None
+        highest_possible_capacity = np.sort(capacities)[-p_facilities:].sum()
+        if not elastic and highest_possible_capacity < demand:
+            raise SpecificationError(
+                "Problem is infeasible. The highest possible capacity "
+                f"{highest_possible_capacity}, coming from the {p_facilities} "
+                "sites with the highest capacity, is smaller than "
+                f"the total demand {demand}."
+            )
+
+    def solve(
+        self,
+        solver: pulp.LpSolver,
+        results: bool = True,
+        check: bool = True,
+        raise_on_failure: bool = True,
+    ):
         """
         Solve the ``PMedian`` model.
 
@@ -531,6 +622,14 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover
             which demand) and vice-versa, and the uncovered demand.
+        check : bool (default True)
+            If ``True``, look for simple reasons that the model has no
+            solution, such as too little capacity for the total demand,
+            and raise ``SpecificationError`` before solving.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -538,8 +637,11 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         spopt.locate.p_median.PMedian
 
         """
+        if check:
+            self._presolve_validate()
         self.problem.solve(solver)
-        self.check_status()
+        if not self.check_status(raise_on_failure):
+            return self
 
         if results:
             self.facility_client_array()
@@ -842,12 +944,15 @@ class KNearestPMedian(PMedian):
                     f"{self.p_facilities} sites with the highest capacity, "
                     f"is smaller than the total demand ({self.ai_sum})."
                 )
-            for j in col_indices:
+            # one constraint for each site (col_indices repeats a site once
+            # for every client that has it among its k nearest)
+            for j in np.unique(col_indices):
                 self.problem += (
                     pulp.lpSum(
                         self.weights[i] * cli_assgn_vars.get((i, j), 0) for i in r_cli
                     )
-                    <= fac_vars[j] * self.capacities[j]
+                    <= fac_vars[j] * self.capacities[j],
+                    f"capacity_{j}",
                 )
 
         # Create assignment constraints.
@@ -855,7 +960,8 @@ class KNearestPMedian(PMedian):
             self.problem += (
                 pulp.lpSum(cli_assgn_vars.get((i, j), 0) for j in set(col_indices))
                 + placeholder_vars[i]
-                == 1
+                == 1,
+                f"assign_{i}",
             )
         # Create the facility constraint
         FacilityModelBuilder.add_facility_constraint(self, self.p_facilities)
@@ -1035,7 +1141,12 @@ class KNearestPMedian(PMedian):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True):
+    def solve(
+        self,
+        solver: pulp.LpSolver,
+        results: bool = True,
+        raise_on_failure: bool = True,
+    ):
         """
 
         Solve the k-nearest p-median model.
@@ -1052,6 +1163,10 @@ class KNearestPMedian(PMedian):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover which
             demand) and vice versa, and the uncovered demand.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -1068,7 +1183,8 @@ class KNearestPMedian(PMedian):
             self._create_sparse_matrix()
             self._from_sparse_matrix()
             self.problem.solve(solver)
-            self.check_status()
+            if not self.check_status(raise_on_failure):
+                return self
 
             # check the result
             placeholder_vars = getattr(self, "placeholder_vars")

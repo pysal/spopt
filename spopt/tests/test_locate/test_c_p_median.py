@@ -144,20 +144,22 @@ class TestRealWorldLocate:
             self.facility_points["priority"] == 3
         ].index.tolist()
         schools_priority_3_arr = numpy.array(schools_priority_3)
+        # the model builds, and the check runs when it is solved
+        pmedian = PMedian.from_cost_matrix(
+            self.cost_matrix,
+            self.demand,
+            self.p_facility,
+            predefined_facilities_arr=schools_priority_3_arr,
+            facility_capacities=self.capacities_arr,
+            fulfill_predefined_fac=True,
+        )
         with pytest.raises(
             SpecificationError,
             match=(
                 "Problem is infeasible. The predefined facilities can't be fulfilled, "
             ),
         ):
-            PMedian.from_cost_matrix(
-                self.cost_matrix,
-                self.demand,
-                self.p_facility,
-                predefined_facilities_arr=schools_priority_3_arr,
-                facility_capacities=self.capacities_arr,
-                fulfill_predefined_fac=True,
-            )
+            pmedian.solve(pulp.PULP_CBC_CMD(msg=False))
 
     def test_no_capacity_data_predefined_facilities_error(self):
         with pytest.raises(
@@ -177,15 +179,31 @@ class TestRealWorldLocate:
 
     def test_infeasibility_capacity_smaller_than_demand_error(self):
         demand_test = numpy.full(len(self.demand_points), 5)
+        # the model builds, and the check runs when it is solved
+        pmedian = PMedian.from_cost_matrix(
+            self.cost_matrix,
+            demand_test,
+            self.p_facility,
+            predefined_facilities_arr=self.schools_priority_1_arr,
+            facility_capacities=self.capacities_arr,
+            fulfill_predefined_fac=True,
+        )
         with pytest.raises(
             SpecificationError,
             match="Problem is infeasible. The highest possible capacity",
         ):
-            PMedian.from_cost_matrix(
-                self.cost_matrix,
-                demand_test,
-                self.p_facility,
-                predefined_facilities_arr=self.schools_priority_1_arr,
-                facility_capacities=self.capacities_arr,
-                fulfill_predefined_fac=True,
-            )
+            pmedian.solve(pulp.PULP_CBC_CMD(msg=False))
+
+    def test_infeasible_capacity_can_be_solved_without_the_check(self):
+        demand_test = numpy.full(len(self.demand_points), 5)
+        pmedian = PMedian.from_cost_matrix(
+            self.cost_matrix,
+            demand_test,
+            self.p_facility,
+            facility_capacities=self.capacities_arr,
+        )
+        with pytest.raises(SpecificationError):
+            pmedian._presolve_validate()
+        # without the check, the solver itself finds there is no solution
+        with pytest.raises(RuntimeError, match="Infeasible"):
+            pmedian.solve(pulp.PULP_CBC_CMD(msg=False), check=False)

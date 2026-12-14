@@ -22,6 +22,20 @@ class SpecificationError(pulp.PulpError):
     pass
 
 
+class NotSolvedError(RuntimeError):
+    """
+    Raised when a model's solve doesn't end with an optimal solution.
+
+    The model is kept as ``.model``, and the solve status (such as
+    ``"Infeasible"``) as ``.status``, so that the model can be examined.
+    """
+
+    def __init__(self, msg: str, model, status: str):
+        super().__init__(msg)
+        self.model = model
+        self.status = status
+
+
 class LocateSolver(BaseSpOptExactSolver):
     """Base class for the ``locate`` package."""
 
@@ -49,16 +63,36 @@ class LocateSolver(BaseSpOptExactSolver):
         """
         pass
 
-    def check_status(self):
-        """Ensure a model is solved."""
+    @property
+    def status(self) -> str:
+        """The status of the last solve, such as ``"Optimal"`` or ``"Infeasible"``."""
+        return STATUS_CODES[self.problem.status]
 
-        if self.problem.status != 1:
-            status = STATUS_CODES[self.problem.status]
+    def check_status(self, raise_on_failure: bool = True) -> bool:
+        """
+        Check whether a model is solved.
+
+        Parameters
+        ----------
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the model is not solved.
+
+        Returns
+        -------
+
+        bool
+            ``True`` if the model is solved to optimality.
+
+        """
+        if self.problem.status == 1:
+            return True
+        if raise_on_failure:
             msg = (
-                f"Model is not solved: {status}. "
+                f"Model is not solved: {self.status}. "
                 "See ``pulp.constants.LpStatus`` for more information."
             )
-            raise RuntimeError(msg)
+            raise NotSolvedError(msg, self, self.status)
+        return False
 
 
 class BaseOutputMixin:
@@ -363,7 +397,8 @@ class FacilityModelBuilder:
             ni = getattr(obj, "aij")
             for i in range_client:
                 model += (
-                    pulp.lpSum([ni[i, j] * fac_vars[j] for j in range_facility]) >= 1
+                    pulp.lpSum([ni[i, j] * fac_vars[j] for j in range_facility]) >= 1,
+                    f"cover_{i}",
                 )
         else:
             raise AttributeError(
@@ -408,14 +443,16 @@ class FacilityModelBuilder:
                         pulp.lpSum(
                             [int(ni[i, j]) * fac_vars[j] for j in range_facility]
                         )
-                        >= 1 + 1 * cli_vars[i]
+                        >= 1 + 1 * cli_vars[i],
+                        f"backup_cover_{i}",
                     )
                 else:
                     model += (
                         pulp.lpSum(
                             [int(ni[i, j]) * fac_vars[j] for j in range_facility]
                         )
-                        >= 1 + 0 * cli_vars[i]
+                        >= 1 + 0 * cli_vars[i],
+                        f"backup_cover_{i}",
                     )
         else:
             raise AttributeError(
@@ -447,7 +484,7 @@ class FacilityModelBuilder:
         if hasattr(obj, "fac_vars"):
             fac_vars = getattr(obj, "fac_vars")
             model = getattr(obj, "problem")
-            model += pulp.lpSum(fac_vars) == p_facilities
+            model += pulp.lpSum(fac_vars) == p_facilities, "p_facilities"
         else:
             raise AttributeError(
                 "Before setting facility constraint facility variables must be set."
@@ -535,7 +572,8 @@ class FacilityModelBuilder:
             for j in predefined_fac:
                 model += (
                     pulp.lpSum(demand[i] * cli_vars[i, j] for i in range(len(cli_vars)))
-                    == fac_vars[j] * facility_capacity[j]
+                    == fac_vars[j] * facility_capacity[j],
+                    f"fill_predefined_{j}",
                 )
 
     @staticmethod
@@ -585,13 +623,62 @@ class FacilityModelBuilder:
             for j in range_facility:
                 model += (
                     pulp.lpSum([dq_ni[i] * cli_assn_vars[i, j] for i in range_client])
-                    <= cl_ni[j] * fac_vars[j]
+                    <= cl_ni[j] * fac_vars[j],
+                    f"capacity_{j}",
                 )
         else:
             raise AttributeError(
                 "Facility and client assignment variables must "
                 "be set prior to adding facility capacity constraints."
             )
+
+    @staticmethod
+    def add_elastic_capacity(obj: T_FacModel, penalty: float) -> None:
+        """
+        Let every facility serve more than its capacity, at a cost.
+
+        Each capacity constraint ``capacity_{j}`` gets a variable
+        :math:`e_j \\geq 0` for the extra capacity at facility :math:`j`,
+
+        :math:`a_i Z_{ij} \\leq C_j X_j + e_j`
+
+        and ``penalty`` times each :math:`e_j` is added to the objective. A
+        model with too little capacity can then be solved, and the solution
+        shows where more capacity is needed.
+
+        Parameters
+        ----------
+
+        obj: T_FacModel
+            A bounded type of the ``LocateSolver`` class, with capacity
+            constraints already added.
+        penalty : float
+            The cost, in the units of the objective, of each unit of extra
+            capacity.
+
+        Returns
+        -------
+
+        None
+
+        """
+        model = getattr(obj, "problem")
+        names = sorted(
+            (name for name in model.constraints if name.startswith("capacity_")),
+            key=lambda name: int(name.split("_")[-1]),
+        )
+        if not names:
+            raise AttributeError(
+                "Capacity constraints must be added before they can be made elastic."
+            )
+        extra = []
+        for name in names:
+            var = pulp.LpVariable(f"extra_{name}", lowBound=0)
+            model.constraints[name].addInPlace(-var)
+            extra.append(var)
+        model.objective += penalty * pulp.lpSum(extra)
+        setattr(obj, "extra_capacity_vars", extra)
+        setattr(obj, "elastic_penalty", penalty)
 
     @staticmethod
     def add_client_demand_satisfaction_constraint(
@@ -628,7 +715,8 @@ class FacilityModelBuilder:
                     pulp.lpSum(
                         [int(aij[i, j]) * cli_assn_vars[i, j] for j in range_facility]
                     )
-                    == 1
+                    == 1,
+                    f"satisfy_{i}",
                 )
         else:
             raise AttributeError(
@@ -672,7 +760,8 @@ class FacilityModelBuilder:
             for i in range_client:
                 model += (
                     pulp.lpSum([ni[i][j] * fac_vars[j] for j in range_facility])
-                    >= dem_vars[i]
+                    >= dem_vars[i],
+                    f"cover_{i}",
                 )
         else:
             raise AttributeError(
@@ -712,7 +801,10 @@ class FacilityModelBuilder:
             model = getattr(obj, "problem")
 
             for i in range_client:
-                model += pulp.lpSum([cli_assgn_vars[i, j] for j in range_facility]) == 1
+                model += (
+                    pulp.lpSum([cli_assgn_vars[i, j] for j in range_facility]) == 1,
+                    f"assign_{i}",
+                )
         else:
             raise AttributeError(
                 "Before setting assignment constraints "
@@ -756,7 +848,7 @@ class FacilityModelBuilder:
                 for j in range_facility:
                     if from_dict and (i, j) not in cli_assgn_vars:
                         continue
-                    model += fac_vars[j] - cli_assgn_vars[i, j] >= 0
+                    model += fac_vars[j] - cli_assgn_vars[i, j] >= 0, f"open_{i}_{j}"
         else:
             raise AttributeError(
                 "Before setting opening constraints "
@@ -812,7 +904,8 @@ class FacilityModelBuilder:
                             for j in range_facility
                         ]
                     )
-                    <= weight_var
+                    <= weight_var,
+                    f"max_cost_{i}",
                 )
         else:
             raise AttributeError(
@@ -867,7 +960,8 @@ class FacilityModelBuilder:
                                     )
                                 ]
                             )
-                            >= obj.disperse_var
+                            >= obj.disperse_var,
+                            f"separate_{i}_{j}",
                         )
         else:
             raise AttributeError(

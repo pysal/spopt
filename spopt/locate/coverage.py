@@ -508,7 +508,12 @@ class LSCP(LocateSolver, BaseOutputMixin):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True):
+    def solve(
+        self,
+        solver: pulp.LpSolver,
+        results: bool = True,
+        raise_on_failure: bool = True,
+    ):
         """
         Solve the ``LSCP`` model.
 
@@ -520,6 +525,10 @@ class LSCP(LocateSolver, BaseOutputMixin):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover
             which demand) and vice-versa, and the uncovered demand.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -528,7 +537,8 @@ class LSCP(LocateSolver, BaseOutputMixin):
 
         """
         self.problem.solve(solver)
-        self.check_status()
+        if not self.check_status(raise_on_failure):
+            return self
 
         if results:
             self.facility_client_array()
@@ -957,7 +967,7 @@ class LSCPB(LocateSolver, BaseOutputMixin, BackupPercentageMixinMixin):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, results: bool = True):
+    def solve(self, results: bool = True, raise_on_failure: bool = True):
         """
         Solve the ``LSCPB`` model.
 
@@ -967,6 +977,10 @@ class LSCPB(LocateSolver, BaseOutputMixin, BackupPercentageMixinMixin):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover
             which demand) and vice-versa, and the uncovered demand.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -975,7 +989,8 @@ class LSCPB(LocateSolver, BaseOutputMixin, BackupPercentageMixinMixin):
 
         """
         self.problem.solve(self.solver)
-        self.check_status()
+        if not self.check_status(raise_on_failure):
+            return self
 
         if results:
             self.facility_client_array()
@@ -1420,7 +1435,12 @@ class MCLP(LocateSolver, BaseOutputMixin, CoveragePercentageMixin):
 
             self.fac2cli.append(array_cli)
 
-    def solve(self, solver: pulp.LpSolver, results: bool = True):
+    def solve(
+        self,
+        solver: pulp.LpSolver,
+        results: bool = True,
+        raise_on_failure: bool = True,
+    ):
         """
         Solve the ``MCLP`` model
 
@@ -1432,6 +1452,10 @@ class MCLP(LocateSolver, BaseOutputMixin, CoveragePercentageMixin):
         results : bool (default True)
             If ``True`` it will create metainfo (which facilities cover
             which demand) and vice-versa, and the uncovered demand.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -1440,7 +1464,8 @@ class MCLP(LocateSolver, BaseOutputMixin, CoveragePercentageMixin):
 
         """
         self.problem.solve(solver)
-        self.check_status()
+        if not self.check_status(raise_on_failure):
+            return self
 
         if results:
             self.facility_client_array()
