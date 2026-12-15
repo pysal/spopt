@@ -45,7 +45,7 @@ def simulated_geo_points(
     >>> street = spaghetti.element_as_gdf(ntw, arcs=True)
 
     >>> street_buffered = geopandas.GeoDataFrame(
-    ...     geopandas.GeoSeries(street["geometry"].buffer(0.3).unary_union),
+    ...     geopandas.GeoSeries(street["geometry"].buffer(0.3).union_all()),
     ...     crs=street.crs,
     ...     columns=["geometry"]
     ... )
@@ -71,7 +71,7 @@ def simulated_geo_points(
 
     # create single areal entity and isolate bounding box
     if isinstance(in_data, geopandas.GeoDataFrame | geopandas.GeoSeries):
-        geom = in_data.geometry.unary_union
+        geom = in_data.geometry.union_all()
         xmin, ymin, xmax, ymax = tuple(in_data.total_bounds)
         crs = in_data.crs
     elif isinstance(in_data, Polygon | MultiPolygon):
