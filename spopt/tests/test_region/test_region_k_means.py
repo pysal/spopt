@@ -9,6 +9,14 @@ from spopt.region.spenclib.utils import lattice
 RANDOM_STATE = 12345
 
 
+def test_unreachable_component():
+    # A single seed cannot reach both pairs, regardless of which area is drawn.
+    w = libpysal.weights.W({0: [1], 1: [0], 2: [3], 3: [2]}, silence_warnings=True)
+    model = RegionKMeansHeuristic(numpy.arange(4).reshape(-1, 1), 1, w)
+    with pytest.raises(ValueError, match="2 unassigned areas"):
+        model.solve()
+
+
 class TestRegionKMeansHeuristic:
     def setup_method(self):
         # small 3 x 3 example w/ 3 regions
