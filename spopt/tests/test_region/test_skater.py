@@ -17,6 +17,26 @@ pth = libpysal.examples.get_path("columbus.shp")
 COLUMBUS = geopandas.read_file(pth)
 
 
+def test_skater_keeps_zero_distance_neighbors():
+    data = geopandas.GeoDataFrame({"value": [0, 0, 10, 10]})
+    weights = libpysal.weights.lat2W(1, 4)
+    model = Skater(data, weights, ["value"], n_clusters=2, floor=2)
+    model.solve()
+
+    numpy.testing.assert_array_equal(model.labels_, [0, 0, 1, 1])
+
+
+def test_skater_preserves_disconnected_components_with_identical_values():
+    data = geopandas.GeoDataFrame({"value": [1, 1, 1, 1]})
+    neighbors = {0: [2], 1: [3], 2: [0], 3: [1]}
+    weights = libpysal.weights.W(neighbors, silence_warnings=True)
+    model = Skater(data, weights, ["value"], n_clusters=2, floor=2, islands="ignore")
+    with pytest.warns(OptimizeWarning, match="graph is disconnected"):
+        model.solve()
+
+    numpy.testing.assert_array_equal(model.labels_, [0, 1, 0, 1])
+
+
 class TestSkater:
     def setup_method(self):
         # Mexico
