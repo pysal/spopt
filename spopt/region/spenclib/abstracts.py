@@ -76,17 +76,18 @@ class SPENC(clust.SpectralClustering):
             instabilities. *Note* – ``eigen_solver`` is ignored unless fitting using
             the ``breakme`` flag in the ``.fit()`` method (so do not use then).
         random_state : int or numpy.random.RandomState (default None)
-            A pseudo random number generator used for the initialization of the lobpcg
-            eigen vectors decomposition when ``eigen_solver='amg'`` and by the
-            :math:`k`-Means initialization.  If ``int``, ``random_state`` is the seed
-            used by the random number generator; If ``numpy.random.RandomState``,
-            ``random_state`` is the random number generator; If ``None``,
-            the random number generator is the numpy.random.RandomState
-            instance used by ``numpy.random``.
+            A pseudo random number generator used to draw the starting vector of
+            the eigen decomposition, by ``assign_labels='discretize'``, and by the
+            :math:`k`-means initialization when ``assign_labels='kmeans'``. If
+            ``int``, ``random_state`` is the seed used by the random number
+            generator; If ``numpy.random.RandomState``, ``random_state`` is the
+            random number generator; If ``None``, the random number generator is
+            the numpy.random.RandomState instance used by ``numpy.random``.
         n_init : int (default 10)
             The number of times the :math:`k`-means algorithm will be run with
             different centroid seeds. The final results will be the best output of
-            ``n_init`` consecutive runs in terms of inertia.
+            ``n_init`` consecutive runs in terms of inertia. Only used when
+            ``assign_labels='kmeans'``.
         gamma : float, default=1.0
             Kernel coefficient for rbf, poly, sigmoid, laplacian and chi2 kernels.
             Ignored for ``affinity='nearest_neighbors'``.
@@ -100,9 +101,9 @@ class SPENC(clust.SpectralClustering):
         n_neighbors : int (default 10)
             The number of neighbors to use when constructing the affinity matrix using
             the nearest neighbors method. Ignored for ``affinity='rbf'``.
-        eigen_tol : float (default 1e-7)
-            Stopping criterion for eigen decomposition of the Laplacian matrix
-            when using ``'arpack'`` as the ``eigen_solver``.
+        eigen_tol : float (default 1e-9)
+            Stopping criterion for the eigen decomposition of the Laplacian matrix.
+            Unlike ``eigen_solver``, this is always used.
         assign_labels : str (default 'discretize')
             The strategy to use to assign labels in the embedding
             space. There are three ways to assign labels after the laplacian
@@ -226,7 +227,8 @@ class SPENC(clust.SpectralClustering):
                           for cutpoint on second eigenvector of subgraphs.
         floor           : float/int, default 0
                           value which governs the lower limit on the size of partitions
-                          if 0, there is no limit.
+                          when ``assign_labels='hierarchical'``: each region must be
+                          strictly larger than floor. if 0, there is no limit.
                           if floor_weights are provided, floor should be a limit on
                           the sum of floor weights for each region.
         floor_weights   : np.ndarray of shape (n,), default np.ones((n,))
@@ -249,8 +251,11 @@ class SPENC(clust.SpectralClustering):
 
         """  # noqa: E501
 
-        if np.isinf(self.n_clusters):
-            self.assign_labels = "hierarchical"
+        # n_clusters=np.inf only makes sense for hierarchical splitting; use a
+        # local so that fitting never changes the estimator's parameters
+        assign_labels = (
+            "hierarchical" if np.isinf(self.n_clusters) else self.assign_labels
+        )
 
         if X is not None:
             X = check_array(
@@ -296,7 +301,7 @@ class SPENC(clust.SpectralClustering):
             del self.affinity_
             return self
 
-        if self.assign_labels == "hierarchical":
+        if assign_labels == "hierarchical":
             self.labels_ = self._spectral_bipartition(
                 grid_resolution=grid_resolution,
                 shift_invert=shift_invert,
@@ -309,15 +314,21 @@ class SPENC(clust.SpectralClustering):
         self.embedding_ = embedding.T
         random_state = check_random_state(self.random_state)
 
-        if self.assign_labels == "kmeans":
+        if assign_labels == "kmeans":
             self.labels_ = (
-                clust.KMeans(n_clusters=self.n_clusters).fit(self.embedding_).labels_
+                clust.KMeans(
+                    n_clusters=self.n_clusters,
+                    n_init=self.n_init,
+                    random_state=random_state,
+                )
+                .fit(self.embedding_)
+                .labels_
             )
         else:
             self.labels_ = _discretize(self.embedding_, random_state=random_state)
         return self
 
-    def _embed(self, affinity, shift_invert=True):
+    def _embed(self, affinity, shift_invert=True, k=None):
         """
         Compute the eigenspace embedding of a given affinity matrix.
 
@@ -329,7 +340,12 @@ class SPENC(clust.SpectralClustering):
         shift_invert:   bool
                         whether or not to use the shift-invert eigenvector search
                         trick useful for finding sparse eigenvectors.
+        k           :   int, default None
+                        number of eigenvectors to compute. If None,
+                        ``self.n_clusters`` is used.
         """
+        if k is None:
+            k = self.n_clusters
         laplacian, orig_d = cg.laplacian(affinity, normed=True, return_diag=True)
         laplacian *= -1
         random_state = check_random_state(self.random_state)
@@ -337,19 +353,19 @@ class SPENC(clust.SpectralClustering):
 
         if not shift_invert:
             ev, spectrum = la.eigsh(
-                laplacian, which="LA", k=self.n_clusters, v0=v0, tol=self.eigen_tol
+                laplacian, which="LA", k=k, v0=v0, tol=self.eigen_tol
             )
         else:
             ev, spectrum = la.eigsh(
                 laplacian,
                 which="LM",
                 sigma=1,
-                k=self.n_clusters,
+                k=k,
                 v0=v0,
                 tol=self.eigen_tol,
             )
 
-        embedding = spectrum.T[self.n_clusters :: -1]  # sklearn/issues/8129
+        embedding = spectrum.T[k::-1]  # sklearn/issues/8129
         embedding = embedding / orig_d
         embedding = _deterministic_vector_sign_flip(embedding)
         return embedding
@@ -363,9 +379,16 @@ class SPENC(clust.SpectralClustering):
         cut_method="gridsearch",
     ):
         """
-        Implements the recursive spectral bipartitioning of shi and malik (2000)
-        If n_clusters = np.inf and floor > 0, then will find
-        all possible cuts with more than X units.
+        Implements the recursive spectral bipartitioning of shi and malik (2000).
+
+        Subgraphs are split breadth-first until ``n_clusters`` regions have
+        been found, or until no remaining subgraph can be split. A cut is
+        kept only if both sides have a total floor weight strictly greater
+        than ``floor``, and subgraphs with fewer than three units are never
+        split. If ``n_clusters = np.inf``, all cuts that satisfy the floor
+        are made. Fewer than ``n_clusters`` regions may therefore be
+        returned. If no cut satisfies the floor, all units are assigned to
+        a single region.
 
         Parameters
         ----------
@@ -379,7 +402,8 @@ class SPENC(clust.SpectralClustering):
                           trick to finding sparse eigenvectors
                           (Default: True)
         floor           : float/int
-                          value which governs the lower limit on the size of partitions
+                          value which governs the lower limit on the size of partitions:
+                          each region must be strictly larger than floor.
                           if 0, there is no limit.
                           if floor_weights are provided, floor should be a limit on
                           the sum of floor weights for each region.
@@ -406,44 +430,52 @@ class SPENC(clust.SpectralClustering):
             floor_weights = np.ones((self.affinity_matrix_.shape[0],))
         if spar.issparse(self.affinity_matrix_):
             self.affinity_matrix_ = self.affinity_matrix_.tocsr()
+        n_obs = self.affinity_matrix_.shape[0]
         threshold = self.n_clusters
-        self.n_clusters = 2
+        # number of regions found so far; each accepted cut adds one
         discovered = 1
-        this_cut = np.ones((self.affinity_matrix_.shape[0],)).astype(bool)
+        this_cut = np.ones((n_obs,)).astype(bool)
         cuts = []
         accepted_cuts = []
         while discovered < threshold:
-            current_affinity = self.affinity_matrix_[this_cut, :][:, this_cut]
-            embedding = self._embed(current_affinity, shift_invert=shift_invert)
-            second_eigenvector = embedding[1]
-            new_cut, score_of_cut = self._make_hierarchical_cut(
-                second_eigenvector,
-                current_affinity,
-                grid_resolution,
-                cut_method=cut_method,
-                floor=floor,
-            )
-            left_cut = this_cut.copy()
-            left_cut[left_cut] *= new_cut
-            right_cut = this_cut.copy()
-            right_cut[right_cut] *= ~new_cut
-            assert len(this_cut) == len(left_cut) == len(right_cut), (
-                "Indexing Error in cutting!"
-            )
-            if ((left_cut * floor_weights).sum() > floor) & (
-                (right_cut * floor_weights).sum() > floor
-            ) and (tuple(left_cut) not in accepted_cuts) & (
-                tuple(right_cut) not in accepted_cuts
-            ):
-                cuts.append(left_cut)
-                accepted_cuts.append(tuple(left_cut))
-                cuts.append(right_cut)
-                accepted_cuts.append(tuple(right_cut))
-            discovered += 1
+            # the embedding needs two eigenvectors, which requires a
+            # subgraph of at least three units, so smaller ones are leaves
+            if this_cut.sum() > 2:
+                current_affinity = self.affinity_matrix_[this_cut, :][:, this_cut]
+                embedding = self._embed(
+                    current_affinity, shift_invert=shift_invert, k=2
+                )
+                second_eigenvector = embedding[1]
+                new_cut, score_of_cut = self._make_hierarchical_cut(
+                    second_eigenvector,
+                    current_affinity,
+                    grid_resolution,
+                    cut_method=cut_method,
+                )
+                left_cut = this_cut.copy()
+                left_cut[left_cut] *= new_cut
+                right_cut = this_cut.copy()
+                right_cut[right_cut] *= ~new_cut
+                assert len(this_cut) == len(left_cut) == len(right_cut), (
+                    "Indexing Error in cutting!"
+                )
+                if ((left_cut * floor_weights).sum() > floor) & (
+                    (right_cut * floor_weights).sum() > floor
+                ) and (tuple(left_cut) not in accepted_cuts) & (
+                    tuple(right_cut) not in accepted_cuts
+                ):
+                    cuts.append(left_cut)
+                    accepted_cuts.append(tuple(left_cut))
+                    cuts.append(right_cut)
+                    accepted_cuts.append(tuple(right_cut))
+                    discovered += 1
             try:
                 this_cut = cuts.pop(0)
             except IndexError:
                 break
+        if not accepted_cuts:
+            # no cut satisfied the floor: everything is a single region
+            return np.zeros((n_obs,), dtype=int)
         accepted_cuts = np.vstack(accepted_cuts)
         labels = np.ones((accepted_cuts[0].shape[0],)) * -1.0
         for i, k in enumerate(np.flipud(accepted_cuts)):
