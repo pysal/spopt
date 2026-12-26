@@ -456,9 +456,9 @@ class FacilityModelBuilder:
     @staticmethod
     def add_predefined_facility_constraint(
         obj: T_FacModel,
-        predefined_fac: np.array,
-        demand: np.array = None,
-        facility_capacity: np.array = None,
+        predefined_fac: np.ndarray,
+        demand: np.ndarray = None,
+        facility_capacity: np.ndarray = None,
     ) -> None:
         """
         Create predefined supply constraints.
@@ -541,8 +541,8 @@ class FacilityModelBuilder:
     @staticmethod
     def add_facility_capacity_constraint(
         obj: T_FacModel,
-        dq_ni: np.array,
-        cl_ni: np.array,
+        dq_ni: np.ndarray,
+        cl_ni: np.ndarray,
         range_client: range,
         range_facility: range,
     ) -> None:
@@ -766,7 +766,7 @@ class FacilityModelBuilder:
     @staticmethod
     def add_minimized_maximum_constraint(
         obj: T_FacModel,
-        cost_matrix: np.array,
+        cost_matrix: np.ndarray,
         range_facility: range,
         range_client: range,
     ) -> None:
@@ -823,7 +823,7 @@ class FacilityModelBuilder:
     @staticmethod
     def add_p_dispersion_interfacility_constraint(
         obj: T_FacModel,
-        cost_matrix: np.array,
+        cost_matrix: np.ndarray,
         range_facility: range,
     ) -> None:
         """
