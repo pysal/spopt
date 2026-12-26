@@ -72,6 +72,7 @@ docs = [
     "matplotlib>=3.8",
     "matplotlib-scalebar",
     "osmnx>=2",
+    "pyarrow",
     "pyvrp>=0.11.3,<0.14",
     "randomname",
     "requests",
