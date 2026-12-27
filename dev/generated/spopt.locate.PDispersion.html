@@ -2427,7 +2427,7 @@
 <dd class="field-odd"><dl class="simple api-field highlight">
 <dt id="spopt.locate.PDispersion.__init__.name"><span class="sig-name descname">name</span><span class="p"> : </span><span class="desctype"><span class="desctype"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></span></span><a class="headerlink" href="#spopt.locate.PDispersion.__init__.name" title="Permalink to this definition">¶</a></dt><dd><p>The problem name.</p>
 </dd>
-<dt id="spopt.locate.PDispersion.__init__.problem"><span class="sig-name descname">problem</span><span class="p"> : </span><span class="desctype"><span class="desctype"><a class="reference external" href="https://www.coin-or.org/pulp/technical/pulp.html#pulp.LpProblem" title="(in PuLP v4.3)">pulp.LpProblem</a></span></span><a class="headerlink" href="#spopt.locate.PDispersion.__init__.problem" title="Permalink to this definition">¶</a></dt><dd><p>A <code class="docutils literal notranslate"><span class="pre">pulp</span></code> instance of an optimization model that contains
+<dt id="spopt.locate.PDispersion.__init__.problem"><span class="sig-name descname">problem</span><span class="p"> : </span><span class="desctype"><span class="desctype"><a class="reference external" href="https://www.coin-or.org/pulp/technical/pulp.html#pulp.LpProblem" title="(in PuLP v4.4)">pulp.LpProblem</a></span></span><a class="headerlink" href="#spopt.locate.PDispersion.__init__.problem" title="Permalink to this definition">¶</a></dt><dd><p>A <code class="docutils literal notranslate"><span class="pre">pulp</span></code> instance of an optimization model that contains
 constraints, variables, and an objective function.</p>
 </dd>
 </dl>
@@ -2451,7 +2451,7 @@ constraints, variables, and an objective function.</p>
 constraints, variables, and an objective function.</p>
 <dl class="field-list simple">
 <dt class="field-odd" id="spopt.locate.PDispersion.problem-type">Type<span class="colon">:</span><a class="headerlink" href="#spopt.locate.PDispersion.problem-type" title="Permalink to this headline">¶</a></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://www.coin-or.org/pulp/technical/pulp.html#pulp.LpProblem" title="(in PuLP v4.3)">pulp.LpProblem</a></p>
+<dd class="field-odd"><p><a class="reference external" href="https://www.coin-or.org/pulp/technical/pulp.html#pulp.LpProblem" title="(in PuLP v4.4)">pulp.LpProblem</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -2486,7 +2486,7 @@ constraints, variables, and an objective function.</p>
 <dl class="field-list simple">
 <dt class="field-odd" id="spopt.locate.PDispersion.from_cost_matrix-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#spopt.locate.PDispersion.from_cost_matrix-parameters" title="Permalink to this headline">¶</a></dt>
 <dd class="field-odd"><dl class="simple api-field highlight">
-<dt id="spopt.locate.PDispersion.from_cost_matrix.cost_matrix"><span class="sig-name descname">cost_matrix</span><span class="p"> : </span><span class="desctype"><span class="desctype">np.array</span></span><a class="headerlink" href="#spopt.locate.PDispersion.from_cost_matrix.cost_matrix" title="Permalink to this definition">¶</a></dt><dd><p>A cost matrix in the form of a 2D array between origins and destinations.</p>
+<dt id="spopt.locate.PDispersion.from_cost_matrix.cost_matrix"><span class="sig-name descname">cost_matrix</span><span class="p"> : </span><span class="desctype"><span class="desctype">np.ndarray</span></span><a class="headerlink" href="#spopt.locate.PDispersion.from_cost_matrix.cost_matrix" title="Permalink to this definition">¶</a></dt><dd><p>A cost matrix in the form of a 2D array between origins and destinations.</p>
 </dd>
 <dt id="spopt.locate.PDispersion.from_cost_matrix.p_facilities"><span class="sig-name descname">p_facilities</span><span class="p"> : </span><span class="desctype"><span class="desctype"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></span></span><a class="headerlink" href="#spopt.locate.PDispersion.from_cost_matrix.p_facilities" title="Permalink to this definition">¶</a></dt><dd><p>The number of facilities to be located.</p>
 </dd>
@@ -2568,7 +2568,7 @@ cost matrix between facilities, and then use the from_cost_matrix method.</p>
 <dl class="field-list simple">
 <dt class="field-odd" id="spopt.locate.PDispersion.from_geodataframe-parameters">Parameters<span class="colon">:</span><a class="headerlink" href="#spopt.locate.PDispersion.from_geodataframe-parameters" title="Permalink to this headline">¶</a></dt>
 <dd class="field-odd"><dl class="simple api-field highlight">
-<dt id="spopt.locate.PDispersion.from_geodataframe.gdf_fac"><span class="sig-name descname">gdf_fac</span><span class="p"> : </span><span class="desctype"><span class="desctype"><a class="reference external" href="https://geopandas.org/en/latest/docs/reference/api/geopandas.GeoDataFrame.html#geopandas.GeoDataFrame" title="(in GeoPandas v1.2.2.dev4)">geopandas.GeoDataFrame</a></span></span><a class="headerlink" href="#spopt.locate.PDispersion.from_geodataframe.gdf_fac" title="Permalink to this definition">¶</a></dt><dd><p>Facility locations.</p>
+<dt id="spopt.locate.PDispersion.from_geodataframe.gdf_fac"><span class="sig-name descname">gdf_fac</span><span class="p"> : </span><span class="desctype"><span class="desctype"><a class="reference external" href="https://geopandas.org/en/latest/docs/reference/api/geopandas.GeoDataFrame.html#geopandas.GeoDataFrame" title="(in GeoPandas v1.2.2.dev5)">geopandas.GeoDataFrame</a></span></span><a class="headerlink" href="#spopt.locate.PDispersion.from_geodataframe.gdf_fac" title="Permalink to this definition">¶</a></dt><dd><p>Facility locations.</p>
 </dd>
 <dt id="spopt.locate.PDispersion.from_geodataframe.facility_col"><span class="sig-name descname">facility_col</span><span class="p"> : </span><span class="desctype"><span class="desctype"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></span></span><a class="headerlink" href="#spopt.locate.PDispersion.from_geodataframe.facility_col" title="Permalink to this definition">¶</a></dt><dd><p>Facility candidate sites geometry column name.</p>
 </dd>
