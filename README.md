@@ -35,7 +35,7 @@ mexico.plot(column="maxp_new", categorical=True, figsize=(12,8), ec="w");
 ```
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/pysal/spopt/refs/heads/main/docs/_static/images/maxp.svg" height="350" />
+<img src="./docs/source/_static/images/maxp.svg" height="350" />
 </p>
 
 ## Locate
@@ -78,7 +78,7 @@ mclp_from_cost_matrix = mclp_from_cost_matrix.solve(solver)
 plotting code*
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/pysal/spopt/refs/heads/main/docs/_static/images/mclp.png" height="350" />
+<img src="./docs/source/_static/images/mclp.png" height="350" />
 </p>
 
 ## Examples
@@ -205,6 +205,6 @@ following citations:
 
 This project is/was partially funded through:
 
-[<img align="center" src="https://raw.githubusercontent.com/pysal/spopt/refs/heads/main/docs/_static/images/nsf_logo.png" width="75">](https://www.nsf.gov/index.jsp)
+[<img align="center" src="./docs/source/_static/images/nsf_logo.png" width="75">](https://www.nsf.gov/index.jsp)
 National Science Foundation Award #1831615:
 [RIDIR: Scalable Geospatial Analytics for Social Science Research](https://www.nsf.gov/awardsearch/showAward?AWD_ID=1831615)
