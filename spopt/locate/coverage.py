@@ -144,11 +144,11 @@ class LSCP(LocateSolver, BaseOutputMixin):
     @classmethod
     def from_cost_matrix(
         cls,
-        cost_matrix: np.array,
+        cost_matrix: np.ndarray,
         service_radius: float,
-        predefined_facilities_arr: np.array = None,
-        demand_quantity_arr: np.array = None,
-        facility_capacity_arr: np.array = None,
+        predefined_facilities_arr: np.ndarray = None,
+        demand_quantity_arr: np.ndarray = None,
+        facility_capacity_arr: np.ndarray = None,
         name: str = "lscp",
     ):
         """
@@ -638,10 +638,10 @@ class LSCPB(LocateSolver, BaseOutputMixin, BackupPercentageMixinMixin):
     @classmethod
     def from_cost_matrix(
         cls,
-        cost_matrix: np.array,
+        cost_matrix: np.ndarray,
         service_radius: float,
         solver: pulp.LpSolver,
-        predefined_facilities_arr: np.array = None,
+        predefined_facilities_arr: np.ndarray = None,
         name: str = "lscp-b",
     ):
         """
@@ -1057,7 +1057,7 @@ class MCLP(LocateSolver, BaseOutputMixin, CoveragePercentageMixin):
     def __init__(self, name: str, problem: pulp.LpProblem):
         super().__init__(name, problem)
 
-    def __add_obj(self, weights: np.array, range_clients: range) -> None:
+    def __add_obj(self, weights: np.ndarray, range_clients: range) -> None:
         """
         Add the objective function to the model.
 
@@ -1079,11 +1079,11 @@ class MCLP(LocateSolver, BaseOutputMixin, CoveragePercentageMixin):
     @classmethod
     def from_cost_matrix(
         cls,
-        cost_matrix: np.array,
-        weights: np.array,
+        cost_matrix: np.ndarray,
+        weights: np.ndarray,
         service_radius: float,
         p_facilities: int,
-        predefined_facilities_arr: np.array = None,
+        predefined_facilities_arr: np.ndarray = None,
         name: str = "mclp",
     ):
         """
