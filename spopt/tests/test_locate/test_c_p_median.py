@@ -156,7 +156,7 @@ class TestRealWorldLocate:
         with pytest.raises(
             SpecificationError,
             match=(
-                "Problem is infeasible. The predefined facilities can't all be filled, "
+                "Problem is infeasible. The predefined facilities can't be fulfilled, "
             ),
         ):
             pmedian.solve(pulp.PULP_CBC_CMD(msg=False))
