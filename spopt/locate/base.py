@@ -79,7 +79,6 @@ class LocateSolver(BaseSpOptExactSolver):
 
         Returns
         -------
-
         bool
             ``True`` if the model is solved to optimality.
 
@@ -648,8 +647,7 @@ class FacilityModelBuilder:
 
         Parameters
         ----------
-
-        obj: T_FacModel
+        obj : T_FacModel
             A bounded type of the ``LocateSolver`` class, with capacity
             constraints already added.
         penalty : float
@@ -658,9 +656,7 @@ class FacilityModelBuilder:
 
         Returns
         -------
-
         None
-
         """
         model = getattr(obj, "problem")
         names = sorted(

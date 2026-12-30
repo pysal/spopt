@@ -141,13 +141,11 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
         Parameters
         ----------
-
         weights : numpy.ndarray
             A 1D array with the new weight of each client.
 
         Returns
         -------
-
         spopt.locate.p_median.PMedian
 
         """
@@ -576,7 +574,6 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
         If you change the model's constraints after building it, these
         checks may no longer apply, so solve with ``check=False``.
-
         """
         inputs = getattr(self, "_check_inputs", None)
         if inputs is None or inputs["facility_capacities"] is None:
