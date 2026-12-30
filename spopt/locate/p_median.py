@@ -15,6 +15,7 @@ from .base import (
     LocateSolver,
     MeanDistanceMixin,
     SpecificationError,
+    is_chosen,
 )
 
 
@@ -529,9 +530,9 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
         for j in range(len_fac_vars):
             array_cli = []
-            if fac_vars[j].value() > 0:
+            if is_chosen(fac_vars[j]):
                 for i in range(len(cli_vars)):
-                    if cli_vars[i, j].value() > 0:
+                    if is_chosen(cli_vars[i, j]):
                         array_cli.append(i)
 
             self.fac2cli.append(array_cli)
@@ -800,7 +801,7 @@ class KNearestPMedian(PMedian):
         new_k_array = self.k_array.copy()
         placeholder_vars = getattr(self, "placeholder_vars")
         for i in range(len(placeholder_vars)):
-            if placeholder_vars[i].value() > 0:
+            if is_chosen(placeholder_vars[i]):
                 new_k_array[i] = new_k_array[i] + 1
         self.k_array = new_k_array
 
@@ -1045,9 +1046,9 @@ class KNearestPMedian(PMedian):
 
         for j in range(len_fac_vars):
             array_cli = []
-            if fac_vars[j].value() > 0:
+            if is_chosen(fac_vars[j]):
                 for i in range(len(cli_vars)):
-                    if (i, j) in cli_vars and cli_vars[i, j].value() > 0:
+                    if (i, j) in cli_vars and is_chosen(cli_vars[i, j]):
                         array_cli.append(i)
 
             self.fac2cli.append(array_cli)
@@ -1092,7 +1093,7 @@ class KNearestPMedian(PMedian):
             sum_gi = sum(
                 placeholder_vars[i].value()
                 for i in range(len(placeholder_vars))
-                if placeholder_vars[i].value() > 0
+                if is_chosen(placeholder_vars[i])
             )
             if sum_gi > 0:
                 self._update_k_array()
