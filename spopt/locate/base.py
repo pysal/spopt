@@ -865,7 +865,6 @@ def predefined_facility_indices(
 
     Parameters
     ----------
-
     predefined_fac : numpy.ndarray
         A boolean mask of shape ``(n_facilities,)`` or ``(n_facilities, 1)``,
         or an array of facility indices.
@@ -874,10 +873,8 @@ def predefined_facility_indices(
 
     Returns
     -------
-
     numpy.ndarray
         The integer indices of the predefined facilities.
-
     """
     predefined_fac = np.asarray(predefined_fac)
     if predefined_fac.ndim == 2:
@@ -912,6 +909,6 @@ def predefined_facility_indices(
         raise ValueError(
             "More preselected facilities were provided than supply sites. "
             "Expected fewer preselected facilities than supply sites. Check"
-            " the shape of the predefined faciltiies & supply sites provided."
+            " the shape of the predefined facilties & supply sites provided."
         )
     return predefined_fac.astype(int)
