@@ -179,7 +179,6 @@ def is_chosen(var: pulp.LpVariable, tolerance: float = 1e-6) -> bool:
 
     Parameters
     ----------
-
     var : pulp.LpVariable
         A solved decision variable.
     tolerance : float (default 1e-6)
@@ -187,7 +186,6 @@ def is_chosen(var: pulp.LpVariable, tolerance: float = 1e-6) -> bool:
 
     Returns
     -------
-
     bool
 
     """
