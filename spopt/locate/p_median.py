@@ -142,6 +142,7 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         facility_capacities: np.ndarray = None,
         fulfill_predefined_fac: bool = False,
         name: str = "p-median",
+        split_demand: bool = False,
     ):
         """
         Create a ``PMedian`` object based on a cost matrix.
@@ -166,6 +167,12 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
             If the predefined facilities need to be fulfilled.
         name : str (default 'p-median')
             The problem name.
+        split_demand : bool (default False)
+            If ``True``, the allocation variables are continuous, so that a
+            client's demand can be split between facilities, and each
+            allocation is the share of the client's demand sent to that
+            facility. Without capacities, this gives the same solution as
+            whole allocations, and is often much faster to solve.
 
         Returns
         -------
@@ -261,7 +268,11 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
 
         FacilityModelBuilder.add_facility_integer_variable(p_median, r_fac, "y[{i}]")
         FacilityModelBuilder.add_client_assign_variable(
-            p_median, r_cli, r_fac, "z[{i}_{j}]"
+            p_median,
+            r_cli,
+            r_fac,
+            "z[{i}_{j}]",
+            lp_category=pulp.LpContinuous if split_demand else pulp.LpBinary,
         )
 
         if predefined_facilities_arr is not None:
@@ -333,6 +344,7 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         fulfill_predefined_fac: bool = False,
         distance_metric: str = "euclidean",
         name: str = "p-median",
+        split_demand: bool = False,
     ):
         """
 
@@ -369,6 +381,9 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
             `scipy.spatial.distance.cdist <https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.cdist.html>`_.
         name : str (default 'p-median')
             The name of the problem.
+        split_demand : bool (default False)
+            If ``True``, a client's demand can be split between facilities.
+            See ``PMedian.from_cost_matrix``.
 
         Returns
         -------
@@ -491,6 +506,7 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
             facility_capacities=facility_capacities,
             fulfill_predefined_fac=fulfill_predefined_fac,
             name=("capacitated-" + name if facility_capacities is not None else name),
+            split_demand=split_demand,
         )
 
     def facility_client_array(self) -> None:
