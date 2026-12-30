@@ -44,7 +44,6 @@ class LocateSolver(BaseSpOptExactSolver):
 
         Parameters
         ----------
-
         constraint : pulp.LpConstraint
             The constraint, written in the model's decision variables.
         name : str
@@ -53,9 +52,7 @@ class LocateSolver(BaseSpOptExactSolver):
 
         Returns
         -------
-
         The model, so that calls can be chained.
-
         """
         if name in self.problem.constraints:
             raise ValueError(f"The model already has a constraint named {name!r}.")
