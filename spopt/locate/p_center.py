@@ -7,7 +7,12 @@ import pulp
 from geopandas import GeoDataFrame
 from scipy.spatial.distance import cdist
 
-from .base import BaseOutputMixin, FacilityModelBuilder, LocateSolver
+from .base import (
+    BaseOutputMixin,
+    FacilityModelBuilder,
+    LocateSolver,
+    is_chosen,
+)
 
 
 class PCenter(LocateSolver, BaseOutputMixin):
@@ -392,9 +397,9 @@ class PCenter(LocateSolver, BaseOutputMixin):
 
         for j in range(len_fac_vars):
             array_cli = []
-            if fac_vars[j].value() > 0:
+            if is_chosen(fac_vars[j]):
                 for i in range(len(cli_vars)):
-                    if cli_vars[i, j].value() > 0:
+                    if is_chosen(cli_vars[i, j]):
                         array_cli.append(i)
 
             self.fac2cli.append(array_cli)
