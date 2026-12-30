@@ -32,7 +32,6 @@ class ScenarioManager(LocateSolver):
 
     Parameters
     ----------
-
     build : Callable
         A function that takes the weights for one scenario, and returns a
         built (but not solved) model, such as
@@ -48,7 +47,6 @@ class ScenarioManager(LocateSolver):
 
     Attributes
     ----------
-
     problem : pulp.LpProblem
         The combined problem.
     fac_vars : list
@@ -58,7 +56,6 @@ class ScenarioManager(LocateSolver):
     scenario_assignments : list
         The allocation variables of each scenario. If the allocations are
         shared, every scenario has the same ones.
-
     """
 
     def __init__(
@@ -135,7 +132,6 @@ class ScenarioManager(LocateSolver):
 
         Parameters
         ----------
-
         solver : pulp.LpSolver
             A solver supported by ``pulp``.
         raise_on_failure : bool (default True)
@@ -145,7 +141,6 @@ class ScenarioManager(LocateSolver):
 
         Returns
         -------
-
         spopt.locate.scenarios.ScenarioManager
 
         """
