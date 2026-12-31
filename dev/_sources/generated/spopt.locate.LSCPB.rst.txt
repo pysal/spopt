@@ -11,6 +11,7 @@
 
    .. autosummary::
    
+      ~LSCPB.add_constraint
       ~LSCPB.check_status
       ~LSCPB.client_facility_array
       ~LSCPB.facility_client_array

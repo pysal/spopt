@@ -11,6 +11,7 @@
 
    .. autosummary::
    
+      ~MCLP.add_constraint
       ~MCLP.check_status
       ~MCLP.client_facility_array
       ~MCLP.facility_client_array

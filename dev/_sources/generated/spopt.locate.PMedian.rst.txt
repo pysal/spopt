@@ -11,6 +11,7 @@
 
    .. autosummary::
    
+      ~PMedian.add_constraint
       ~PMedian.check_status
       ~PMedian.client_facility_array
       ~PMedian.facility_client_array

@@ -11,6 +11,7 @@
 
    .. autosummary::
    
+      ~PCenter.add_constraint
       ~PCenter.check_status
       ~PCenter.client_facility_array
       ~PCenter.facility_client_array

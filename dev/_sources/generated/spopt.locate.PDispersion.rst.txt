@@ -11,6 +11,7 @@
 
    .. autosummary::
    
+      ~PDispersion.add_constraint
       ~PDispersion.check_status
       ~PDispersion.from_cost_matrix
       ~PDispersion.from_geodataframe

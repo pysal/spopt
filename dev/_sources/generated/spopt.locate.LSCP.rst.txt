@@ -11,6 +11,7 @@
 
    .. autosummary::
    
+      ~LSCP.add_constraint
       ~LSCP.check_status
       ~LSCP.client_facility_array
       ~LSCP.facility_client_array
