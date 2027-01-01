@@ -56,6 +56,11 @@ def region_k_means(X, n_clusters, w, drop_islands=True, seed=0):  # noqa: N803
     iters : int
         The number of iterations for the reassignment phase.
 
+    Raises
+    ------
+    ValueError
+        If the initial seeds cannot reach all areas through the weights graph.
+
     """
 
     data = X
@@ -84,6 +89,11 @@ def region_k_means(X, n_clusters, w, drop_islands=True, seed=0):  # noqa: N803
                         idx = neighbor
                         d_min = d
                 assignments[idx].append([rid, d_min])
+        if not assignments:
+            raise ValueError(
+                f"No region can reach the {to_assign.size} unassigned areas. "
+                "Check the connectivity of the weights graph and the initial seeds."
+            )
         for key in assignments:
             assignment = assignments[key]
             if len(assignment) == 1:
