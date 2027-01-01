@@ -1,7 +1,10 @@
+import re
+
 import numpy
 import pulp
+import pytest
 
-from spopt.locate import PMedian
+from spopt.locate import KNearestPMedian, PMedian
 
 COST = numpy.array(
     [
@@ -48,3 +51,23 @@ def test_set_weights_updates_mean_distance():
     model.set_weights(numpy.array([1, 1, 1, 5]))
     model.solve(SOLVER)
     assert model.mean_dist == model.problem.objective.value() / 8
+
+
+def test_knearest_not_implemented():
+    with pytest.raises(
+        NotImplementedError,
+        match=re.escape(
+            "set_weights() is not available for KNearestPMedian, which "
+            "rebuilds its model from its weights every time it is solved."
+        ),
+    ):
+        knearest = KNearestPMedian(
+            name="name",
+            ai_sum=1,
+            clients=numpy.array([]),
+            facilities=numpy.array([]),
+            weights=numpy.array([]),
+            k_array=numpy.array([]),
+            p_facilities=1,
+        )
+        knearest.set_weights(None)

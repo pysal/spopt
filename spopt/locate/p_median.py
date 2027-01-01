@@ -150,12 +150,14 @@ class PMedian(LocateSolver, BaseOutputMixin, MeanDistanceMixin):
         spopt.locate.p_median.PMedian
 
         """
-        cli_vars = self.cli_assgn_vars
-        if isinstance(cli_vars, dict):
+
+        if isinstance(self, KNearestPMedian):
             raise NotImplementedError(
                 "set_weights() is not available for KNearestPMedian, which "
                 "rebuilds its model from its weights every time it is solved."
             )
+        cli_vars = self.cli_assgn_vars
+
         weights = np.asarray(weights, dtype=float).reshape(-1)
         n_cli, n_fac = self._cost_matrix.shape
         if len(weights) != n_cli:
