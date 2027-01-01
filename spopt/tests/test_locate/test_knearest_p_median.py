@@ -169,3 +169,26 @@ class TestKNearestPMedian:
                 facility_capacity_col="capacity",
                 k_array=k,
             ).solve(self.solver)
+
+    def test_one_capacity_constraint_per_site(self):
+        gdf_fac = self.gdf_fac.assign(capacity=[5, 5, 5])
+        model = KNearestPMedian.from_geodataframe(
+            self.gdf_demand,
+            gdf_fac,
+            "geometry",
+            "geometry",
+            "demand",
+            p_facilities=2,
+            facility_capacity_col="capacity",
+            k_array=numpy.array([2, 2]),
+        )
+        model.solve(self.solver)
+        # a capacity constraint is the one where a site's variable has its
+        # capacity, 5, as a negative coefficient
+        for site in model.fac_vars:
+            capacity = [
+                constraint
+                for constraint in model.problem.constraints.values()
+                if constraint.get(site, 0) == -5
+            ]
+            assert len(capacity) <= 1

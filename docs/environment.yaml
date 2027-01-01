@@ -28,6 +28,7 @@ dependencies:
   - inequality
   - ipykernel
   - osmnx>=2
+  - pyarrow
   - watermark
   - myst-nb
   - sphinx

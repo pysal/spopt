@@ -39,6 +39,8 @@ notebooks/p-center.ipynb
 notebooks/p-median.ipynb
 notebooks/p-median_variations.ipynb
 notebooks/p-dispersion.ipynb
+notebooks/scenarios.ipynb
+notebooks/elastic_capacity.ipynb
 notebooks/facloc-real-world.ipynb
 notebooks/facloc-lscpb-real-world.ipynb
 notebooks/facloc-disperse-real-world.ipynb

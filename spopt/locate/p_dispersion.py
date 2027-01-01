@@ -317,7 +317,7 @@ class PDispersion(LocateSolver):
             distances, p_facilities, predefined_facilities_arr, name
         )
 
-    def solve(self, solver: pulp.LpSolver):
+    def solve(self, solver: pulp.LpSolver, raise_on_failure: bool = True):
         """
         Solve the ``PDispersion`` model.
 
@@ -326,6 +326,10 @@ class PDispersion(LocateSolver):
 
         solver : pulp.LpSolver
             A solver supported by ``pulp``.
+        raise_on_failure : bool (default True)
+            If ``True``, raise ``NotSolvedError`` when the solve doesn't end
+            with an optimal solution. If ``False``, return the model anyway,
+            without results, and with its outcome in ``.status``.
 
         Returns
         -------
@@ -334,6 +338,6 @@ class PDispersion(LocateSolver):
 
         """
         self.problem.solve(solver)
-        self.check_status()
+        self.check_status(raise_on_failure)
 
         return self
