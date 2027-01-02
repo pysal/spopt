@@ -12,7 +12,7 @@ import scipy.sparse as sp
 import scipy.sparse.csgraph as csgraph
 from tqdm import tqdm
 
-from .base import FacilityModelBuilder
+from .base import FacilityModelBuilder, is_chosen
 from .util import compute_facility_usage, rising_combination
 
 
@@ -1909,7 +1909,7 @@ class FRLM(FRLMCoverageMixin, FRLMNodeCoverageMixin, FRLMSolverStatsMixin):
         if self.model.status == pulp.LpStatusOptimal:
             # Extract selected facilities
             for k, site in enumerate(self.candidate_sites):
-                if self.facility_vars[k].value() > 0.5:
+                if is_chosen(self.facility_vars[k]):
                     if self.capacity is not None:
                         self.selected_facilities[site] = int(
                             round(self.facility_vars[k].value())
